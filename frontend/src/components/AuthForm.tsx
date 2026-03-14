@@ -1,0 +1,246 @@
+import React, { useEffect, useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import { useNavigate, useSearchParams } from 'react-router';
+import { authStore } from '../store/authStore';
+import {
+  Form,
+  Input,
+  Button,
+  Typography,
+  Alert,
+  Spin,
+} from 'antd';
+import {
+  UserOutlined,
+  LockOutlined,
+  MailOutlined,
+} from '@ant-design/icons';
+import { tokens } from '../styles/design-tokens';
+
+const AuthForm: React.FC = observer(() => {
+  const [searchParams] = useSearchParams();
+  const inviteToken = searchParams.get('token');
+
+  const isSetupMode = authStore.isSetup === false;
+  const isInviteMode = !!inviteToken && !isSetupMode;
+
+  const [mode, setMode] = useState<'login' | 'register'>(
+    isInviteMode ? 'register' : 'login'
+  );
+  const isLogin = mode === 'login' && !isSetupMode;
+
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const loading = authStore.isLoading;
+
+  useEffect(() => {
+    authStore.checkSetupStatus();
+  }, []);
+
+  const handleSubmit = async (values: Record<string, string>) => {
+    setError(null);
+
+    if (isSetupMode) {
+      const err = await authStore.setup(
+        values.email,
+        values.password,
+        values.fullName
+      );
+      if (err) setError(err);
+      else navigate('/dashboard');
+    } else if (isLogin) {
+      const err = await authStore.login(values.email, values.password);
+      if (err) setError(err);
+      else navigate('/dashboard');
+    } else {
+      if (!inviteToken) {
+        setError('No invitation token. You need an invite link to register.');
+        return;
+      }
+      const err = await authStore.register(
+        values.email,
+        values.password,
+        values.fullName,
+        inviteToken
+      );
+      if (err) setError(err);
+      else navigate('/dashboard');
+    }
+  };
+
+  const title = isSetupMode
+    ? 'Setup VerseLab'
+    : isLogin
+      ? 'Welcome back'
+      : 'Create account';
+
+  const subtitle = isSetupMode
+    ? 'Create the admin account'
+    : isLogin
+      ? 'Sign in to VerseLab'
+      : 'Join via invitation';
+
+  if (authStore.isSetup === null) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 64 }}>
+        <Spin size="large" />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        maxWidth: 420,
+        width: '100%',
+        margin: '0 auto',
+        borderRadius: tokens.radius.xl,
+        overflow: 'hidden',
+        boxShadow: tokens.shadows.elevated,
+        background: 'var(--ant-color-bg-container)',
+      }}
+    >
+      <div
+        style={{
+          background: tokens.gradients.card,
+          padding: '40px 32px',
+          textAlign: 'center',
+        }}
+      >
+        <Typography.Title
+          level={3}
+          style={{ color: 'white', margin: 0, marginBottom: 4 }}
+        >
+          {title}
+        </Typography.Title>
+        <Typography.Text style={{ color: 'rgba(255,255,255,0.8)' }}>
+          {subtitle}
+        </Typography.Text>
+      </div>
+
+      <div style={{ padding: '32px' }}>
+        {error && (
+          <Alert
+            message={error}
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+          />
+        )}
+
+        <Form onFinish={handleSubmit} layout="vertical" size="large">
+          {(isSetupMode || !isLogin) && (
+            <Form.Item
+              name="fullName"
+              rules={[{ required: true, message: 'Full name is required' }]}
+            >
+              <Input
+                prefix={<UserOutlined />}
+                placeholder="Full name"
+              />
+            </Form.Item>
+          )}
+
+          <Form.Item
+            name="email"
+            rules={[
+              { required: true, message: 'Email is required' },
+              { type: 'email', message: 'Enter a valid email' },
+            ]}
+          >
+            <Input prefix={<MailOutlined />} placeholder="Email" />
+          </Form.Item>
+
+          <Form.Item
+            name="password"
+            rules={[
+              { required: true, message: 'Password is required' },
+              { min: 12, message: 'At least 12 characters' },
+              {
+                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+                message: 'Must include uppercase, lowercase, and a digit',
+              },
+            ]}
+          >
+            <Input.Password
+              prefix={<LockOutlined />}
+              placeholder="Password"
+            />
+          </Form.Item>
+
+          {(isSetupMode || !isLogin) && (
+            <Form.Item
+              name="confirmPassword"
+              dependencies={['password']}
+              rules={[
+                { required: true, message: 'Confirm your password' },
+                ({ getFieldValue }) => ({
+                  validator(_, value) {
+                    if (!value || getFieldValue('password') === value) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error('Passwords do not match'));
+                  },
+                }),
+              ]}
+            >
+              <Input.Password
+                prefix={<LockOutlined />}
+                placeholder="Confirm password"
+              />
+            </Form.Item>
+          )}
+
+          <Form.Item style={{ marginBottom: 16 }}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={loading}
+              block
+              style={{
+                height: 44,
+                background: tokens.gradients.primary,
+                border: 'none',
+              }}
+            >
+              {isSetupMode
+                ? 'Complete Setup'
+                : isLogin
+                  ? 'Sign In'
+                  : 'Create Account'}
+            </Button>
+          </Form.Item>
+
+          {!isSetupMode && !isInviteMode && (
+            <div style={{ textAlign: 'center' }}>
+              <Typography.Text>
+                {isLogin
+                  ? 'Have an invite link? Use it to '
+                  : 'Already have an account? '}
+                <Typography.Link
+                  onClick={() => {
+                    setMode(isLogin ? 'register' : 'login');
+                    setError(null);
+                  }}
+                >
+                  {isLogin ? 'register' : 'Sign in'}
+                </Typography.Link>
+              </Typography.Text>
+            </div>
+          )}
+
+          {!isSetupMode && !isLogin && !inviteToken && (
+            <Alert
+              message="Registration requires an invitation link from your admin."
+              type="info"
+              showIcon
+              style={{ marginTop: 16 }}
+            />
+          )}
+        </Form>
+      </div>
+    </div>
+  );
+});
+
+export default AuthForm;
