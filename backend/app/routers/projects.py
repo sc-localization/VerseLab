@@ -44,6 +44,7 @@ async def create_project(
         name=data.name,
         type=data.type,
         created_by=user.id,
+        config=data.config or {},
     )
     db.add(project)
     await db.commit()
@@ -374,7 +375,7 @@ async def import_data(
 async def export_data(
     project_id: int,
     format: str = "json",
-    language: str = Query("ru", description="Target language code for translation export"),
+    language: str = Query("en", description="Target language code for translation export"),
     user: models.User = Depends(
         RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
     ),

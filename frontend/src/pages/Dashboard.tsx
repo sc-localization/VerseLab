@@ -32,6 +32,7 @@ import { authStore } from '../store/authStore';
 import api from '../api/client';
 import type { Project, ProjectType, OverviewStats, ProjectStats } from '../types/api';
 import { tokens } from '../styles/design-tokens';
+import { LANGUAGE_OPTIONS } from '../constants/languages';
 import { motion } from 'framer-motion';
 
 const Dashboard: React.FC = observer(() => {
@@ -74,8 +75,13 @@ const Dashboard: React.FC = observer(() => {
   });
 
   const createProject = useMutation({
-    mutationFn: (values: { name: string; type: ProjectType }) =>
-      api.post('/projects', values),
+    mutationFn: (values: { name: string; type: ProjectType; source_language?: string; target_languages?: string[] }) => {
+      const { source_language, target_languages, ...rest } = values;
+      const config: Record<string, unknown> = {};
+      if (source_language) config.source_language = source_language;
+      if (target_languages?.length) config.target_languages = target_languages;
+      return api.post('/projects', { ...rest, config });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       setModalOpen(false);
@@ -350,6 +356,28 @@ const Dashboard: React.FC = observer(() => {
               <Select.Option value="TRANSLATION">Translation</Select.Option>
               <Select.Option value="NER">Named Entity Recognition (NER)</Select.Option>
             </Select>
+          </Form.Item>
+          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.type !== cur.type}>
+            {({ getFieldValue }) =>
+              getFieldValue('type') === 'TRANSLATION' && (
+                <>
+                  <Form.Item name="source_language" label="Source Language" initialValue="en">
+                    <Select showSearch>
+                      {LANGUAGE_OPTIONS.map((l) => (
+                        <Select.Option key={l.value} value={l.value}>{l.label}</Select.Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                  <Form.Item name="target_languages" label="Target Languages" rules={[{ required: true, message: 'Select at least one target language' }]}>
+                    <Select mode="multiple" showSearch placeholder="Select target languages">
+                      {LANGUAGE_OPTIONS.map((l) => (
+                        <Select.Option key={l.value} value={l.value}>{l.label}</Select.Option>
+                      ))}
+                    </Select>
+                  </Form.Item>
+                </>
+              )
+            }
           </Form.Item>
         </Form>
       </Modal>

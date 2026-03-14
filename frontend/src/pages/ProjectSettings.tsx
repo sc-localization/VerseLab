@@ -33,6 +33,7 @@ import {
 import { observer } from 'mobx-react-lite';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../api/client';
+import { LANGUAGE_OPTIONS } from '../constants/languages';
 import type {
   ProjectMember,
   RoleProject,
@@ -398,15 +399,27 @@ const ProjectSettings: React.FC = observer(() => {
               <>
                 <div style={{ marginBottom: 16 }}>
                   <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Source Language</Typography.Text>
-                  <Typography.Text>{project?.config?.source_language || 'en'}</Typography.Text>
+                  <Select
+                    size="small"
+                    showSearch
+                    value={project?.config?.source_language || 'en'}
+                    style={{ width: 200 }}
+                    onChange={(val) => updateProjectConfig({ ...project?.config, source_language: val })}
+                    options={LANGUAGE_OPTIONS}
+                  />
                 </div>
                 <div>
                   <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Target Languages</Typography.Text>
-                  <Space>
-                    {(project?.config?.target_languages || ['ru']).map((lang: string) => (
-                      <Tag key={lang}>{lang}</Tag>
-                    ))}
-                  </Space>
+                  <Select
+                    size="small"
+                    mode="multiple"
+                    showSearch
+                    value={project?.config?.target_languages || []}
+                    style={{ width: '100%' }}
+                    placeholder="Select target languages"
+                    onChange={(val) => updateProjectConfig({ ...project?.config, target_languages: val })}
+                    options={LANGUAGE_OPTIONS}
+                  />
                 </div>
               </>
             )}

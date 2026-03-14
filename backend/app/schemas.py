@@ -43,6 +43,7 @@ class RefreshTokenRequest(BaseModel):
 class ProjectCreate(BaseModel):
     name: str
     type: str  # "NER" or "TRANSLATION"
+    config: Optional[dict] = None
 
 
 class ProjectResponse(BaseModel):
