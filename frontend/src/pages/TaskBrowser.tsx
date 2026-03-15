@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import { useParams } from 'react-router';
 import { Typography, Tag, Card, Table } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import type { TaskListItem, TaskListResponse } from '../types/api';
 
-const TaskBrowser: React.FC = () => {
+const TaskBrowser: React.FC = observer(() => {
   const { projectId } = useParams();
   const [page, setPage] = useState(1);
   const pageSize = 50;
@@ -101,6 +102,6 @@ const TaskBrowser: React.FC = () => {
       />
     </div>
   );
-};
+});
 
 export default TaskBrowser;

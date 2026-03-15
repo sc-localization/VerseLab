@@ -1,9 +1,11 @@
+import React from 'react';
+import { observer } from 'mobx-react-lite';
 import { Typography, Tag, Skeleton, Table } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { UserListItem } from '../../types/api';
 
-const MembersManagement: React.FC = () => {
+const MembersManagement: React.FC = observer(() => {
   const { data: users = [], isLoading } = useQuery<UserListItem[]>({
     queryKey: ['users'],
     queryFn: () => api.get('/users/').then((r) => r.data),
@@ -58,6 +60,6 @@ const MembersManagement: React.FC = () => {
       />
     </div>
   );
-};
+});
 
 export default MembersManagement;

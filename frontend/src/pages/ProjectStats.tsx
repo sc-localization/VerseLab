@@ -1,4 +1,5 @@
 import React from 'react';
+import { observer } from 'mobx-react-lite';
 import { useParams } from 'react-router';
 import {
   Typography,
@@ -56,7 +57,7 @@ const LABEL_COLORS: Record<string, string> = {
   MONEY: '#eab308',
 };
 
-const ProjectStats: React.FC = () => {
+const ProjectStats: React.FC = observer(() => {
   const { projectId } = useParams();
   const { token: themeToken } = theme.useToken();
 
@@ -370,6 +371,6 @@ const ProjectStats: React.FC = () => {
       )}
     </div>
   );
-};
+});
 
 export default ProjectStats;

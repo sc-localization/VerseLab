@@ -35,6 +35,7 @@ export default [
     },
     rules: {
       ...tseslint.configs.recommended.rules,
+      'no-undef': 'off', // TypeScript handles this
     },
   },
 

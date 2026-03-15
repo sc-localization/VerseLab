@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import {
   Typography,
   Button,
@@ -18,7 +19,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Invitation } from '../../types/api';
 
-const InvitationsManagement: React.FC = () => {
+const InvitationsManagement: React.FC = observer(() => {
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
@@ -163,6 +164,6 @@ const InvitationsManagement: React.FC = () => {
       </Modal>
     </div>
   );
-};
+});
 
 export default InvitationsManagement;

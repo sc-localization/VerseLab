@@ -1,4 +1,11 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+} from 'react';
+import { observer } from 'mobx-react-lite';
 import { Typography, Tag, Button, Space, Tooltip, Input } from 'antd';
 import {
   UndoOutlined,
@@ -45,20 +52,25 @@ interface HistoryState {
   entities: NEREntity[];
 }
 
-const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
-  const labels = config?.labels || [
-    'PER',
-    'LOC',
-    'ORG',
-    'MISC',
-    'GPE',
-    'FAC',
-    'PRODUCT',
-    'EVENT',
-    'SHIP',
-    'ARMOR',
-    'WEAPON',
-  ];
+const DEFAULT_LABELS = [
+  'PER',
+  'LOC',
+  'ORG',
+  'MISC',
+  'GPE',
+  'FAC',
+  'PRODUCT',
+  'EVENT',
+  'SHIP',
+  'ARMOR',
+  'WEAPON',
+];
+
+const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
+  const labels = useMemo(
+    () => config?.labels || DEFAULT_LABELS,
+    [config?.labels]
+  );
 
   const [selectedLabel, setSelectedLabel] = useState(labels[0]);
   const [entities, setEntities] = useState<NEREntity[]>([]);
@@ -273,8 +285,10 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
         }
       : null;
 
+  /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
   return (
     <div
+      role="application"
       style={{ display: 'flex', height: '100%' }}
       tabIndex={0}
       onKeyDown={handleKeyDown}
@@ -452,6 +466,7 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
       </div>
 
       {/* Text area */}
+      {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
       <div
         ref={textContainerRef}
         style={{
@@ -518,6 +533,7 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
           }
 
           return (
+            // eslint-disable-next-line jsx-a11y/no-static-element-interactions
             <span
               key={i}
               onMouseDown={() => handleMouseDown(i)}
@@ -537,6 +553,6 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
       </div>
     </div>
   );
-};
+});
 
 export default NEREditor;

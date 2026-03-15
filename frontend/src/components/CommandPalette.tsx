@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router';
 import { Modal, Input, Typography, Tag, theme } from 'antd';
 import {
@@ -27,12 +28,12 @@ interface CommandItem {
   section: string;
 }
 
-const CommandPalette: React.FC = () => {
+const CommandPalette: React.FC = observer(() => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
-  const inputRef = useRef<any>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { token: themeToken } = theme.useToken();
 
   const { data: projects = [] } = useQuery<Project[]>({
@@ -207,6 +208,7 @@ const CommandPalette: React.FC = () => {
       >
         <Input
           ref={inputRef}
+          /* eslint-disable-next-line jsx-a11y/no-autofocus */
           autoFocus
           prefix={<SearchOutlined />}
           placeholder="Search commands, projects..."
@@ -245,7 +247,13 @@ const CommandPalette: React.FC = () => {
                 return (
                   <div
                     key={cmd.id}
+                    role="option"
+                    aria-selected={isSelected}
+                    tabIndex={0}
                     onClick={() => handleSelect(cmd)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSelect(cmd);
+                    }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     style={{
                       padding: '8px 16px',
@@ -304,6 +312,6 @@ const CommandPalette: React.FC = () => {
       </div>
     </Modal>
   );
-};
+});
 
 export default CommandPalette;

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import { Typography, Tag, Table } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { AuditLogItem, AuditLogListResponse } from '../../types/api';
 
-const AuditLog: React.FC = () => {
+const AuditLog: React.FC = observer(() => {
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -80,6 +81,6 @@ const AuditLog: React.FC = () => {
       />
     </div>
   );
-};
+});
 
 export default AuditLog;

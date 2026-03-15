@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import {
   Typography,
   Button,
@@ -45,7 +46,7 @@ const LABEL_COLORS: Record<string, string> = {
   MONEY: '#eab308',
 };
 
-const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
+const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
   const { token: themeToken } = theme.useToken();
   const queryClient = useQueryClient();
   const [commentingId, setCommentingId] = useState<number | null>(null);
@@ -290,6 +291,6 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
       )}
     </div>
   );
-};
+});
 
 export default VotingPanel;

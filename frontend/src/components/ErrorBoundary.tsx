@@ -10,6 +10,7 @@ interface State {
   error: Error | null;
 }
 
+// eslint-disable-next-line mobx/missing-observer
 class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, error: null };
 

@@ -94,7 +94,7 @@ const Workspace: React.FC = observer(() => {
       enabled: !!projectId,
     });
 
-  const tasks = tasksData?.items || [];
+  const tasks = useMemo(() => tasksData?.items || [], [tasksData?.items]);
   const totalTasks = tasksData?.total || 0;
 
   // Filter tasks client-side for search and status

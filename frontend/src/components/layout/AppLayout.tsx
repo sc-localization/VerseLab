@@ -164,7 +164,21 @@ const AppLayout: React.FC = observer(() => {
 
   // Breadcrumbs
   const breadcrumbItems: Array<{ title: React.ReactNode }> = [
-    { title: <a onClick={() => navigate('/dashboard')}>Projects</a> },
+    {
+      title: (
+        <span
+          role="link"
+          tabIndex={0}
+          style={{ cursor: 'pointer' }}
+          onClick={() => navigate('/dashboard')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') navigate('/dashboard');
+          }}
+        >
+          Projects
+        </span>
+      ),
+    },
   ];
   if (projectId) {
     breadcrumbItems.push({ title: <span>Project #{projectId}</span> });
