@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app.database import Base, get_db
 from app.main import app
 from app.security import get_password_hash, create_access_token
+from app.middleware.audit import set_audit_session_factory
 from app import models
 
 
@@ -69,10 +70,12 @@ async def client(db_engine):
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
+    set_audit_session_factory(session_factory)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+    set_audit_session_factory(None)
 
 
 @pytest_asyncio.fixture

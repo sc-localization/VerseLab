@@ -8,7 +8,7 @@ from app import models
 
 @pytest.mark.asyncio
 async def test_admin_can_create_project(client: AsyncClient, admin_user):
-    res = await client.post("/api/v1/projects/", json={
+    res = await client.post("/api/v1/projects", json={
         "name": "Admin Project", "type": "NER",
     }, headers=auth_headers(admin_user))
     assert res.status_code == 201
@@ -16,7 +16,7 @@ async def test_admin_can_create_project(client: AsyncClient, admin_user):
 
 @pytest.mark.asyncio
 async def test_member_cannot_create_project(client: AsyncClient, member_user):
-    res = await client.post("/api/v1/projects/", json={
+    res = await client.post("/api/v1/projects", json={
         "name": "Member Project", "type": "NER",
     }, headers=auth_headers(member_user))
     assert res.status_code == 403
