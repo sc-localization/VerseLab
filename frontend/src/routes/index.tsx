@@ -11,6 +11,8 @@ import InvitationsManagement from '../pages/admin/InvitationsManagement';
 import AuditLog from '../pages/admin/AuditLog';
 import TaskBrowser from '../pages/TaskBrowser';
 import ProjectStats from '../pages/ProjectStats';
+import ProjectGlossary from '../pages/ProjectGlossary';
+import ProjectReview from '../pages/ProjectReview';
 
 const router = createBrowserRouter([
   { path: '/auth', element: <Auth /> },
@@ -25,6 +27,8 @@ const router = createBrowserRouter([
       { path: '/projects/:projectId/settings', element: <ProjectSettings /> },
       { path: '/projects/:projectId/tasks', element: <TaskBrowser /> },
       { path: '/projects/:projectId/stats', element: <ProjectStats /> },
+      { path: '/projects/:projectId/glossary', element: <ProjectGlossary /> },
+      { path: '/projects/:projectId/review', element: <ProjectReview /> },
 
       // Admin routes
       {

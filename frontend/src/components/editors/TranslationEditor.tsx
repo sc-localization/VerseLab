@@ -1,13 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Typography, Tabs, Button, Input, Space, Tooltip, Tag } from 'antd';
-import { SendOutlined, CopyOutlined, ForwardOutlined } from '@ant-design/icons';
+import { Typography, Tabs, Button, Input, Space, Tooltip, Tag, theme } from 'antd';
+import { SendOutlined, CopyOutlined, ForwardOutlined, UserOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { authStore } from '../../store/authStore';
 import type {
   TranslationAnnotationResult,
   Task,
   ProjectConfig,
   GlossaryTerm,
+  TaskAnnotation,
 } from '../../types/api';
 
 interface Props {
@@ -17,6 +19,7 @@ interface Props {
 }
 
 const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
+  const { token: themeToken } = theme.useToken();
   const targetLangs = useMemo(
     () => config?.target_languages || [],
     [config?.target_languages]
@@ -26,6 +29,19 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
 
   const sourceText = 'source' in task.data ? (task.data as { source: string }).source : '';
   const iniKey = 'key' in task.data ? (task.data as { key: string }).key : '';
+
+  // Fetch existing annotations for this task
+  const { data: existingAnnotations = [] } = useQuery<TaskAnnotation[]>({
+    queryKey: ['task-annotations', task.id],
+    queryFn: () => api.get(`/api/tasks/${task.id}/annotations`).then((r) => r.data),
+    enabled: !!task.id,
+  });
+
+  // Other users' suggestions (exclude current user)
+  const otherSuggestions = useMemo(
+    () => existingAnnotations.filter((a) => a.user_id !== authStore.user?.id),
+    [existingAnnotations]
+  );
 
   // Fetch glossary
   const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
@@ -39,11 +55,24 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     [glossary, sourceText]
   );
 
+  // Pre-fill with existing translation (own first, then latest)
   useEffect(() => {
     const initial: Record<string, string> = {};
     targetLangs.forEach((lang) => (initial[lang] = ''));
+
+    if (existingAnnotations.length > 0) {
+      const own = existingAnnotations.find((a) => a.user_id === authStore.user?.id);
+      const source = own || existingAnnotations[0];
+      const result = source.result as Record<string, string>;
+      if (result && typeof result === 'object') {
+        targetLangs.forEach((lang) => {
+          if (result[lang]) initial[lang] = result[lang];
+        });
+      }
+    }
+
     setTranslations(initial);
-  }, [task, targetLangs]);
+  }, [task.id, targetLangs, existingAnnotations]);
 
   const handleTextChange = (text: string) => {
     setTranslations((prev) => ({ ...prev, [activeTab]: text }));
@@ -221,6 +250,56 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
             autoSize={false}
           />
         </div>
+
+        {/* Other users' suggestions */}
+        {otherSuggestions.length > 0 && (
+          <div
+            style={{
+              borderTop: '1px solid var(--ant-color-border)',
+              padding: '8px 16px',
+              maxHeight: 160,
+              overflow: 'auto',
+            }}
+          >
+            <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 6 }}>
+              <UserOutlined /> Other suggestions ({otherSuggestions.length})
+            </Typography.Text>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {otherSuggestions.map((ann) => {
+                const result = ann.result as Record<string, string>;
+                const text = result?.[activeTab];
+                if (!text) return null;
+                return (
+                  <div
+                    key={ann.id}
+                    style={{
+                      padding: '4px 8px',
+                      borderRadius: 4,
+                      border: `1px solid ${themeToken.colorBorderSecondary}`,
+                      cursor: 'pointer',
+                      fontSize: 12,
+                    }}
+                    onClick={() => handleTextChange(text)}
+                    title="Click to use this translation"
+                  >
+                    <Space size={4} style={{ marginBottom: 2 }}>
+                      <Typography.Text type="secondary" style={{ fontSize: 10 }}>
+                        {ann.user_full_name || ann.user_email}
+                      </Typography.Text>
+                      <Tag
+                        color={ann.status === 'APPROVED' ? 'success' : ann.status === 'REJECTED' ? 'error' : 'default'}
+                        style={{ fontSize: 9, padding: '0 3px', margin: 0 }}
+                      >
+                        {ann.status}
+                      </Tag>
+                    </Space>
+                    <div>{text}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div
           style={{

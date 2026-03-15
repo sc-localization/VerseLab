@@ -25,8 +25,6 @@ import {
   DownloadOutlined,
   DeleteOutlined,
   PlusOutlined,
-  CheckOutlined,
-  CloseOutlined,
   ArrowUpOutlined,
   ArrowDownOutlined,
 } from '@ant-design/icons';
@@ -37,12 +35,8 @@ import { LANGUAGE_OPTIONS } from '../constants/languages';
 import type {
   ProjectMember,
   RoleProject,
-  AnnotationListItem,
-  AnnotationListResponse,
   UserListItem,
   Project,
-  NEREntity,
-  GlossaryTerm,
 } from '../types/api';
 
 const LABEL_COLORS: Record<string, string> = {
@@ -68,16 +62,6 @@ const ProjectSettings: React.FC = observer(() => {
   const [openAddMember, setOpenAddMember] = useState(false);
   const [addForm] = Form.useForm();
 
-  // Review state
-  const [annotations, setAnnotations] = useState<AnnotationListItem[]>([]);
-  const [annotationsTotal, setAnnotationsTotal] = useState(0);
-  const [annotationsLoading, setAnnotationsLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>('SUBMITTED');
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [rejectModalOpen, setRejectModalOpen] = useState(false);
-  const [rejectNote, setRejectNote] = useState('');
-  const [rejectingId, setRejectingId] = useState<number | null>(null);
-
   // General tab state
   const [newLabel, setNewLabel] = useState('');
   const [autoApproveThreshold, setAutoApproveThreshold] = useState<number>(0);
@@ -92,22 +76,11 @@ const ProjectSettings: React.FC = observer(() => {
   } | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
 
-  // Glossary state
-  const [glossaryForm] = Form.useForm();
-  const [glossaryModalOpen, setGlossaryModalOpen] = useState(false);
-  const [editingTerm, setEditingTerm] = useState<GlossaryTerm | null>(null);
 
   // Fetch project
   const { data: project, refetch: refetchProject } = useQuery<Project>({
     queryKey: ['project', projectId],
     queryFn: () => api.get(`/projects/${projectId}`).then((r) => r.data),
-    enabled: !!projectId,
-  });
-
-  // Fetch glossary
-  const { data: glossary = [], refetch: refetchGlossary } = useQuery<GlossaryTerm[]>({
-    queryKey: ['glossary', projectId],
-    queryFn: () => api.get(`/api/projects/${projectId}/glossary`).then((r) => r.data),
     enabled: !!projectId,
   });
 
@@ -208,52 +181,6 @@ const ProjectSettings: React.FC = observer(() => {
     }
   };
 
-  const fetchAnnotations = async () => {
-    setAnnotationsLoading(true);
-    try {
-      const params = statusFilter ? `?status=${statusFilter}` : '';
-      const res = await api.get<AnnotationListResponse>(
-        `/api/projects/${projectId}/annotations${params}`
-      );
-      setAnnotations(res.data.items);
-      setAnnotationsTotal(res.data.total);
-    } catch {
-      message.error('Failed to load annotations');
-    } finally {
-      setAnnotationsLoading(false);
-    }
-  };
-
-  const handleReview = async (annotationId: number, status: 'APPROVED' | 'REJECTED', reviewNote?: string) => {
-    try {
-      await api.post(`/api/annotations/${annotationId}/review`, {
-        status,
-        review_note: reviewNote || null,
-      });
-      fetchAnnotations();
-      setSelectedRowKeys((prev) => prev.filter((k) => k !== annotationId));
-    } catch {
-      message.error('Failed to review annotation');
-    }
-  };
-
-  const handleBatchReview = async (status: 'APPROVED' | 'REJECTED') => {
-    for (const id of selectedRowKeys) {
-      await handleReview(id as number, status);
-    }
-    setSelectedRowKeys([]);
-    message.success(`${selectedRowKeys.length} annotations ${status.toLowerCase()}`);
-  };
-
-  const handleRejectWithNote = async () => {
-    if (rejectingId) {
-      await handleReview(rejectingId, 'REJECTED', rejectNote);
-    }
-    setRejectModalOpen(false);
-    setRejectNote('');
-    setRejectingId(null);
-  };
-
   const handleDeleteProject = () => {
     modal.confirm({
       title: 'Delete project?',
@@ -309,70 +236,6 @@ const ProjectSettings: React.FC = observer(() => {
       [current[idx], current[idx + 1]] = [current[idx + 1], current[idx]];
     }
     updateProjectConfig({ ...project?.config, labels: current });
-  };
-
-  // --- Glossary ---
-  const handleSaveGlossaryTerm = async (values: { source_term: string; translations: string; notes?: string }) => {
-    try {
-      const translations: Record<string, string> = {};
-      if (values.translations) {
-        values.translations.split('\n').forEach((line) => {
-          const [lang, ...rest] = line.split(':');
-          if (lang && rest.length) translations[lang.trim()] = rest.join(':').trim();
-        });
-      }
-      const payload = { source_term: values.source_term, translations, notes: values.notes || null };
-      if (editingTerm) {
-        await api.patch(`/api/projects/${projectId}/glossary/${editingTerm.id}`, payload);
-      } else {
-        await api.post(`/api/projects/${projectId}/glossary`, payload);
-      }
-      refetchGlossary();
-      setGlossaryModalOpen(false);
-      glossaryForm.resetFields();
-      setEditingTerm(null);
-    } catch {
-      message.error('Failed to save term');
-    }
-  };
-
-  const handleDeleteGlossaryTerm = async (id: number) => {
-    try {
-      await api.delete(`/api/projects/${projectId}/glossary/${id}`);
-      refetchGlossary();
-    } catch {
-      message.error('Failed to delete term');
-    }
-  };
-
-  // --- Visual render helpers ---
-  const renderNERAnnotation = (result: Record<string, unknown>) => {
-    const entities = result as unknown as NEREntity[];
-    if (!Array.isArray(entities) || entities.length === 0) {
-      return <Typography.Text type="secondary" style={{ fontSize: 12 }}>No entities</Typography.Text>;
-    }
-    return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {entities.map((e, i) => (
-          <Tag key={i} color={LABEL_COLORS[e.label]} style={{ fontSize: 11, margin: 0 }}>
-            {e.text} <sub style={{ fontSize: 9 }}>{e.label}</sub>
-          </Tag>
-        ))}
-      </div>
-    );
-  };
-
-  const renderTranslationAnnotation = (result: Record<string, unknown>) => {
-    return (
-      <div>
-        {Object.entries(result).map(([lang, text]) => (
-          <div key={lang}>
-            <Tag style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}>{lang}</Tag>
-            <Typography.Text style={{ fontSize: 12 }}>{String(text)}</Typography.Text>
-          </div>
-        ))}
-      </div>
-    );
   };
 
   const availableUsers = allUsers.filter(
@@ -658,264 +521,6 @@ const ProjectSettings: React.FC = observer(() => {
       ),
     },
 
-    // --- Review (visual render + batch + rejection) ---
-    {
-      key: 'review',
-      label: 'Review',
-      children: (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-            <Space>
-              <Select value={statusFilter} onChange={setStatusFilter} style={{ width: 160 }}>
-                <Select.Option value="">All</Select.Option>
-                <Select.Option value="DRAFT">Draft</Select.Option>
-                <Select.Option value="SUBMITTED">Submitted</Select.Option>
-                <Select.Option value="APPROVED">Approved</Select.Option>
-                <Select.Option value="REJECTED">Rejected</Select.Option>
-              </Select>
-              <Typography.Text type="secondary">
-                {annotationsTotal} annotation{annotationsTotal !== 1 ? 's' : ''}
-              </Typography.Text>
-            </Space>
-            {selectedRowKeys.length > 0 && (
-              <Space>
-                <Typography.Text strong>{selectedRowKeys.length} selected</Typography.Text>
-                <Button
-                  type="primary"
-                  icon={<CheckOutlined />}
-                  onClick={() => handleBatchReview('APPROVED')}
-                  style={{ background: themeToken.colorSuccess }}
-                >
-                  Approve All
-                </Button>
-                <Button
-                  danger
-                  icon={<CloseOutlined />}
-                  onClick={() => handleBatchReview('REJECTED')}
-                >
-                  Reject All
-                </Button>
-              </Space>
-            )}
-          </div>
-          <Table
-            dataSource={annotations}
-            rowKey="id"
-            loading={annotationsLoading}
-            pagination={false}
-            size="small"
-            rowSelection={{
-              selectedRowKeys,
-              onChange: setSelectedRowKeys,
-              getCheckboxProps: (record: AnnotationListItem) => ({
-                disabled: record.status !== 'SUBMITTED',
-              }),
-            }}
-            expandable={{
-              expandedRowRender: (record: AnnotationListItem) => (
-                <div style={{ padding: '8px 0' }}>
-                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>
-                    Content:
-                  </Typography.Text>
-                  {project?.type === 'NER'
-                    ? renderNERAnnotation(record.result)
-                    : renderTranslationAnnotation(record.result)
-                  }
-                  {record.task_data && (
-                    <div style={{ marginTop: 8 }}>
-                      <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 4 }}>
-                        Source text:
-                      </Typography.Text>
-                      <Typography.Text style={{ fontSize: 12 }}>
-                        {'text' in record.task_data ? (record.task_data as { text: string }).text
-                          : 'source' in record.task_data ? (record.task_data as { source: string }).source
-                          : ''}
-                      </Typography.Text>
-                    </div>
-                  )}
-                  {record.review_note && (
-                    <div style={{ marginTop: 8, padding: '4px 8px', borderRadius: 4, background: themeToken.colorBgTextHover }}>
-                      <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                        Review note: {record.review_note}
-                      </Typography.Text>
-                    </div>
-                  )}
-                </div>
-              ),
-            }}
-            columns={[
-              { title: 'ID', dataIndex: 'id', width: 60 },
-              { title: 'Task', dataIndex: 'task_id', width: 80, render: (v: number) => `#${v}` },
-              {
-                title: 'Annotator',
-                render: (_: unknown, r: AnnotationListItem) => r.user_full_name || r.user_email,
-              },
-              {
-                title: 'Preview',
-                render: (_: unknown, r: AnnotationListItem) => {
-                  if (project?.type === 'NER') {
-                    const entities = r.result as unknown as NEREntity[];
-                    return Array.isArray(entities) ? (
-                      <Space size={2}>
-                        {entities.slice(0, 3).map((e, i) => (
-                          <Tag key={i} color={LABEL_COLORS[e.label]} style={{ fontSize: 10, margin: 0, padding: '0 4px' }}>
-                            {e.text}
-                          </Tag>
-                        ))}
-                        {entities.length > 3 && <Typography.Text type="secondary" style={{ fontSize: 10 }}>+{entities.length - 3}</Typography.Text>}
-                      </Space>
-                    ) : null;
-                  }
-                  const vals = Object.values(r.result).filter(Boolean);
-                  return vals.length > 0 ? (
-                    <Typography.Text ellipsis style={{ fontSize: 12, maxWidth: 200 }}>
-                      {String(vals[0]).slice(0, 60)}
-                    </Typography.Text>
-                  ) : null;
-                },
-              },
-              {
-                title: 'Status', dataIndex: 'status', width: 120,
-                render: (s: string) => (
-                  <Tag color={
-                    s === 'APPROVED' ? 'success' : s === 'REJECTED' ? 'error' : s === 'SUBMITTED' ? 'warning' : 'default'
-                  }>{s}</Tag>
-                ),
-              },
-              { title: 'Updated', dataIndex: 'updated_at', render: (v: string) => new Date(v).toLocaleString() },
-              {
-                title: 'Actions', width: 120,
-                render: (_: unknown, r: AnnotationListItem) =>
-                  r.status === 'SUBMITTED' ? (
-                    <Space>
-                      <Tooltip title="Approve">
-                        <Button type="text" icon={<CheckOutlined />}
-                          style={{ color: themeToken.colorSuccess }}
-                          onClick={() => handleReview(r.id, 'APPROVED')}
-                          size="small"
-                        />
-                      </Tooltip>
-                      <Tooltip title="Reject with note">
-                        <Button type="text" danger icon={<CloseOutlined />}
-                          onClick={() => { setRejectingId(r.id); setRejectModalOpen(true); }}
-                          size="small"
-                        />
-                      </Tooltip>
-                    </Space>
-                  ) : null,
-              },
-            ]}
-          />
-          {/* Rejection reason modal */}
-          <Modal
-            title="Reject Annotation"
-            open={rejectModalOpen}
-            onCancel={() => { setRejectModalOpen(false); setRejectNote(''); setRejectingId(null); }}
-            onOk={handleRejectWithNote}
-          >
-            <Input.TextArea
-              placeholder="Reason for rejection (optional, visible to annotator)..."
-              value={rejectNote}
-              onChange={(e) => setRejectNote(e.target.value)}
-              rows={3}
-            />
-          </Modal>
-        </>
-      ),
-    },
-
-    // --- Glossary ---
-    {
-      key: 'glossary',
-      label: 'Glossary',
-      children: (
-        <>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-            <Typography.Text type="secondary">
-              {glossary.length} term{glossary.length !== 1 ? 's' : ''}
-            </Typography.Text>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setEditingTerm(null);
-                glossaryForm.resetFields();
-                setGlossaryModalOpen(true);
-              }}
-            >
-              Add Term
-            </Button>
-          </div>
-          <Table
-            dataSource={glossary}
-            rowKey="id"
-            pagination={false}
-            size="small"
-            columns={[
-              { title: 'Source Term', dataIndex: 'source_term', render: (v: string) => <Typography.Text strong>{v}</Typography.Text> },
-              {
-                title: 'Translations',
-                dataIndex: 'translations',
-                render: (t: Record<string, string>) => (
-                  <Space size={2} wrap>
-                    {Object.entries(t).map(([lang, trans]) => (
-                      <span key={lang}>
-                        <Tag style={{ fontSize: 10, padding: '0 4px', margin: 0 }}>{lang}</Tag>
-                        <Typography.Text style={{ fontSize: 12 }}>{trans}</Typography.Text>
-                      </span>
-                    ))}
-                  </Space>
-                ),
-              },
-              { title: 'Notes', dataIndex: 'notes', render: (v: string | null) => v || '\u2014' },
-              {
-                title: '', width: 80,
-                render: (_: unknown, record: GlossaryTerm) => (
-                  <Space>
-                    <Button
-                      type="text" size="small"
-                      onClick={() => {
-                        setEditingTerm(record);
-                        glossaryForm.setFieldsValue({
-                          source_term: record.source_term,
-                          translations: Object.entries(record.translations).map(([k, v]) => `${k}: ${v}`).join('\n'),
-                          notes: record.notes,
-                        });
-                        setGlossaryModalOpen(true);
-                      }}
-                    >
-                      Edit
-                    </Button>
-                    <Popconfirm title="Delete term?" onConfirm={() => handleDeleteGlossaryTerm(record.id)}>
-                      <Button type="text" size="small" danger icon={<DeleteOutlined />} />
-                    </Popconfirm>
-                  </Space>
-                ),
-              },
-            ]}
-          />
-          <Modal
-            title={editingTerm ? 'Edit Term' : 'Add Term'}
-            open={glossaryModalOpen}
-            onCancel={() => { setGlossaryModalOpen(false); setEditingTerm(null); }}
-            onOk={() => glossaryForm.submit()}
-          >
-            <Form form={glossaryForm} layout="vertical" onFinish={handleSaveGlossaryTerm}>
-              <Form.Item name="source_term" label="Source Term" rules={[{ required: true }]}>
-                <Input placeholder="e.g., Hurston Dynamics" />
-              </Form.Item>
-              <Form.Item name="translations" label="Translations (one per line: lang: text)">
-                <Input.TextArea placeholder="ru: Херстон Дайнамикс&#10;de: Hurston Dynamics" rows={3} />
-              </Form.Item>
-              <Form.Item name="notes" label="Notes">
-                <Input placeholder="Context or usage notes" />
-              </Form.Item>
-            </Form>
-          </Modal>
-        </>
-      ),
-    },
-
     // --- Danger Zone ---
     {
       key: 'danger',
@@ -945,7 +550,6 @@ const ProjectSettings: React.FC = observer(() => {
         items={tabItems}
         onChange={(key) => {
           if (key === 'members') fetchMembers();
-          if (key === 'review') fetchAnnotations();
         }}
       />
     </div>

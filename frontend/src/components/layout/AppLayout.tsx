@@ -33,6 +33,8 @@ import {
   BarChartOutlined,
   SettingOutlined,
   HomeOutlined,
+  BookOutlined,
+  FileSearchOutlined,
 } from '@ant-design/icons';
 import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
@@ -109,6 +111,16 @@ const AppLayout: React.FC = observer(() => {
             label: 'Stats',
           },
           {
+            key: `/projects/${projectId}/glossary`,
+            icon: <BookOutlined />,
+            label: 'Glossary',
+          },
+          {
+            key: `/projects/${projectId}/review`,
+            icon: <FileSearchOutlined />,
+            label: 'Review',
+          },
+          {
             key: `/projects/${projectId}/settings`,
             icon: <SettingOutlined />,
             label: 'Settings',
@@ -154,6 +166,10 @@ const AppLayout: React.FC = observer(() => {
       breadcrumbItems.push({ title: <span>Workspace</span> });
     else if (location.pathname.includes('/stats'))
       breadcrumbItems.push({ title: <span>Stats</span> });
+    else if (location.pathname.includes('/glossary'))
+      breadcrumbItems.push({ title: <span>Glossary</span> });
+    else if (location.pathname.includes('/review'))
+      breadcrumbItems.push({ title: <span>Review</span> });
     else if (location.pathname.includes('/settings'))
       breadcrumbItems.push({ title: <span>Settings</span> });
   }
