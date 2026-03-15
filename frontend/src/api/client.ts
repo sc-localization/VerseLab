@@ -39,7 +39,11 @@ api.interceptors.response.use(
     const url = originalRequest?.url || '';
     const isAuthRoute = url.includes('/auth/');
 
-    if (error.response?.status === 401 && !isAuthRoute && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      !isAuthRoute &&
+      !originalRequest._retry
+    ) {
       const refreshToken = localStorage.getItem('refreshToken');
 
       if (!refreshToken) {

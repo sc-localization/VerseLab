@@ -13,11 +13,7 @@ import {
   Space,
   Skeleton,
 } from 'antd';
-import {
-  PlusOutlined,
-  DeleteOutlined,
-  CopyOutlined,
-} from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, CopyOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Invitation } from '../../types/api';
@@ -114,7 +110,9 @@ const InvitationsManagement: React.FC = () => {
             render: (_: unknown, inv: Invitation) =>
               !inv.used_by ? (
                 <Space>
-                  <Tooltip title={copiedId === inv.id ? 'Copied!' : 'Copy link'}>
+                  <Tooltip
+                    title={copiedId === inv.id ? 'Copied!' : 'Copy link'}
+                  >
                     <Button
                       type="text"
                       icon={<CopyOutlined />}
@@ -146,7 +144,11 @@ const InvitationsManagement: React.FC = () => {
         onOk={() => form.submit()}
         confirmLoading={createInvitation.isPending}
       >
-        <Form form={form} layout="vertical" onFinish={(v) => createInvitation.mutate(v)}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(v) => createInvitation.mutate(v)}
+        >
           <Form.Item
             name="email"
             label="Email"

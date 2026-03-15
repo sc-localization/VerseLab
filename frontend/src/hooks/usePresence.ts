@@ -30,19 +30,23 @@ export function usePresence(projectId: string | undefined): PresenceState & {
 
     ws.onopen = () => {
       setConnected(true);
-      ws.send(JSON.stringify({
-        user: {
-          id: authStore.user!.id,
-          name: authStore.user!.full_name || authStore.user!.email,
-        },
-      }));
+      ws.send(
+        JSON.stringify({
+          user: {
+            id: authStore.user!.id,
+            name: authStore.user!.full_name || authStore.user!.email,
+          },
+        })
+      );
     };
 
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
         if (data.type === 'presence') {
-          setUsers(data.users.filter((u: PresenceUser) => u.id !== authStore.user?.id));
+          setUsers(
+            data.users.filter((u: PresenceUser) => u.id !== authStore.user?.id)
+          );
         }
       } catch {
         // ignore
@@ -66,7 +70,9 @@ export function usePresence(projectId: string | undefined): PresenceState & {
 
   const sendSubmitted = useCallback((taskId: number) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: 'submitted', task_id: taskId }));
+      wsRef.current.send(
+        JSON.stringify({ type: 'submitted', task_id: taskId })
+      );
     }
   }, []);
 

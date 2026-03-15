@@ -47,8 +47,17 @@ interface HistoryState {
 
 const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   const labels = config?.labels || [
-    'PER', 'LOC', 'ORG', 'MISC', 'GPE', 'FAC', 'PRODUCT',
-    'EVENT', 'SHIP', 'ARMOR', 'WEAPON',
+    'PER',
+    'LOC',
+    'ORG',
+    'MISC',
+    'GPE',
+    'FAC',
+    'PRODUCT',
+    'EVENT',
+    'SHIP',
+    'ARMOR',
+    'WEAPON',
   ];
 
   const [selectedLabel, setSelectedLabel] = useState(labels[0]);
@@ -70,7 +79,10 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
 
   // Pre-populated entities from task data
   const preEntities = useMemo(() => {
-    if ('entities' in task.data && Array.isArray((task.data as Record<string, unknown>).entities)) {
+    if (
+      'entities' in task.data &&
+      Array.isArray((task.data as Record<string, unknown>).entities)
+    ) {
       return (task.data as { entities: NEREntity[] }).entities;
     }
     return [];
@@ -84,14 +96,17 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     setHistoryIndex(0);
   }, [task.id, preEntities]);
 
-  const pushHistory = useCallback((newEntities: NEREntity[]) => {
-    setHistory((prev) => {
-      const sliced = prev.slice(0, historyIndex + 1);
-      return [...sliced, { entities: newEntities }];
-    });
-    setHistoryIndex((prev) => prev + 1);
-    setEntities(newEntities);
-  }, [historyIndex]);
+  const pushHistory = useCallback(
+    (newEntities: NEREntity[]) => {
+      setHistory((prev) => {
+        const sliced = prev.slice(0, historyIndex + 1);
+        return [...sliced, { entities: newEntities }];
+      });
+      setHistoryIndex((prev) => prev + 1);
+      setEntities(newEntities);
+    },
+    [historyIndex]
+  );
 
   const undo = useCallback(() => {
     if (historyIndex > 0) {
@@ -171,8 +186,14 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     }
 
     // Adjust for leading/trailing whitespace
-    const trimmedStart = charStart + (text.slice(charStart, charEnd).length - text.slice(charStart, charEnd).trimStart().length);
-    const trimmedEnd = charEnd - (text.slice(charStart, charEnd).length - text.slice(charStart, charEnd).trimEnd().length);
+    const trimmedStart =
+      charStart +
+      (text.slice(charStart, charEnd).length -
+        text.slice(charStart, charEnd).trimStart().length);
+    const trimmedEnd =
+      charEnd -
+      (text.slice(charStart, charEnd).length -
+        text.slice(charStart, charEnd).trimEnd().length);
 
     // Remove overlapping entities
     const filtered = entities.filter(
@@ -200,7 +221,11 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   };
 
   const handleEntityClick = (entity: NEREntity) => {
-    pushHistory(entities.filter((e) => !(e.start === entity.start && e.end === entity.end)));
+    pushHistory(
+      entities.filter(
+        (e) => !(e.start === entity.start && e.end === entity.end)
+      )
+    );
   };
 
   const handleEntityLabelChange = (entity: NEREntity, newLabel: string) => {
@@ -240,9 +265,13 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     : labels;
 
   // Determine drag highlight range
-  const dragRange = isDragging && dragStart !== null && dragEnd !== null
-    ? { start: Math.min(dragStart, dragEnd), end: Math.max(dragStart, dragEnd) }
-    : null;
+  const dragRange =
+    isDragging && dragStart !== null && dragEnd !== null
+      ? {
+          start: Math.min(dragStart, dragEnd),
+          end: Math.max(dragStart, dragEnd),
+        }
+      : null;
 
   return (
     <div
@@ -261,7 +290,10 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
         }}
       >
         <div style={{ padding: '12px 12px 8px' }}>
-          <Typography.Text strong style={{ fontSize: 13, marginBottom: 8, display: 'block' }}>
+          <Typography.Text
+            strong
+            style={{ fontSize: 13, marginBottom: 8, display: 'block' }}
+          >
             Labels
           </Typography.Text>
           {labels.length > 10 && (
@@ -284,7 +316,11 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
               return (
                 <Tag
                   key={label}
-                  color={selectedLabel === label ? LABEL_COLORS[label] || tokens.colors.primary : undefined}
+                  color={
+                    selectedLabel === label
+                      ? LABEL_COLORS[label] || tokens.colors.primary
+                      : undefined
+                  }
                   onClick={() => setSelectedLabel(label)}
                   style={{
                     cursor: 'pointer',
@@ -313,7 +349,10 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
             overflow: 'auto',
           }}
         >
-          <Typography.Text type="secondary" style={{ fontSize: 11, marginBottom: 6, display: 'block' }}>
+          <Typography.Text
+            type="secondary"
+            style={{ fontSize: 11, marginBottom: 6, display: 'block' }}
+          >
             Entities ({entities.length})
           </Typography.Text>
           {entities.map((e, idx) => (
@@ -329,7 +368,12 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
             >
               <Tag
                 color={LABEL_COLORS[e.label]}
-                style={{ margin: 0, padding: '0 4px', fontSize: 10, cursor: 'pointer' }}
+                style={{
+                  margin: 0,
+                  padding: '0 4px',
+                  fontSize: 10,
+                  cursor: 'pointer',
+                }}
                 onClick={() => {
                   const idx = labels.indexOf(e.label);
                   const nextLabel = labels[(idx + 1) % labels.length];
@@ -354,9 +398,21 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
         </div>
 
         {/* Actions */}
-        <div style={{ padding: 12, borderTop: '1px solid var(--ant-color-border)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div
+          style={{
+            padding: 12,
+            borderTop: '1px solid var(--ant-color-border)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+          }}
+        >
           {preEntities.length > 0 && (
-            <Button size="small" icon={<CheckOutlined />} onClick={handleAcceptAll}>
+            <Button
+              size="small"
+              icon={<CheckOutlined />}
+              onClick={handleAcceptAll}
+            >
               Accept All ({preEntities.length})
             </Button>
           )}
@@ -420,10 +476,14 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
           );
 
           const isInDragRange =
-            dragRange && i >= dragRange.start && i <= dragRange.end && token.trim();
+            dragRange &&
+            i >= dragRange.start &&
+            i <= dragRange.end &&
+            token.trim();
 
           if (activeEntity) {
-            const color = LABEL_COLORS[activeEntity.label] || tokens.colors.primary;
+            const color =
+              LABEL_COLORS[activeEntity.label] || tokens.colors.primary;
             return (
               <motion.span
                 key={`${i}-${activeEntity.label}`}
@@ -464,7 +524,9 @@ const NEREditor: React.FC<Props> = ({ task, config, onSubmit }) => {
               onMouseEnter={() => handleMouseEnter(i)}
               style={{
                 cursor: token.trim() ? 'text' : undefined,
-                backgroundColor: isInDragRange ? 'rgba(59, 130, 246, 0.15)' : undefined,
+                backgroundColor: isInDragRange
+                  ? 'rgba(59, 130, 246, 0.15)'
+                  : undefined,
                 borderRadius: isInDragRange ? 3 : undefined,
               }}
             >

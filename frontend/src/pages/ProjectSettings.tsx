@@ -40,10 +40,20 @@ import type {
 } from '../types/api';
 
 const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6', ORG: '#8b5cf6', LOC: '#10b981', GPE: '#06b6d4',
-  FAC: '#f59e0b', MISC: '#6b7280', PRODUCT: '#ec4899', EVENT: '#f97316',
-  SHIP: '#0ea5e9', ARMOR: '#84cc16', WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6', DATE: '#a855f7', MONEY: '#eab308',
+  PER: '#3b82f6',
+  ORG: '#8b5cf6',
+  LOC: '#10b981',
+  GPE: '#06b6d4',
+  FAC: '#f59e0b',
+  MISC: '#6b7280',
+  PRODUCT: '#ec4899',
+  EVENT: '#f97316',
+  SHIP: '#0ea5e9',
+  ARMOR: '#84cc16',
+  WEAPON: '#ef4444',
+  QUANTITY: '#14b8a6',
+  DATE: '#a855f7',
+  MONEY: '#eab308',
 };
 
 const ProjectSettings: React.FC = observer(() => {
@@ -71,11 +81,15 @@ const ProjectSettings: React.FC = observer(() => {
     total_tasks: number;
     with_entities: number;
     entities_count: number;
-    sample: Array<{ text: string; id?: string; key?: string; entities_count?: number }>;
+    sample: Array<{
+      text: string;
+      id?: string;
+      key?: string;
+      entities_count?: number;
+    }>;
     filename: string;
   } | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-
 
   // Fetch project
   const { data: project, refetch: refetchProject } = useQuery<Project>({
@@ -88,13 +102,18 @@ const ProjectSettings: React.FC = observer(() => {
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const res = await api.post(`/projects/${projectId}/import-preview`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
+      const res = await api.post(
+        `/projects/${projectId}/import-preview`,
+        formData,
+        {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        }
+      );
       setImportPreview(res.data);
       setPendingFile(file);
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      const detail = (err as { response?: { data?: { detail?: string } } })
+        ?.response?.data?.detail;
       message.error(detail || 'Failed to preview file');
     }
     return false;
@@ -117,7 +136,8 @@ const ProjectSettings: React.FC = observer(() => {
       setImportPreview(null);
       setPendingFile(null);
     } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
+      const detail = (err as { response?: { data?: { detail?: string } } })
+        ?.response?.data?.detail;
       message.error(detail || 'Import failed');
     } finally {
       setUploading(false);
@@ -133,7 +153,10 @@ const ProjectSettings: React.FC = observer(() => {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', format === 'json' ? 'export.json' : 'export.ini');
+      link.setAttribute(
+        'download',
+        format === 'json' ? 'export.json' : 'export.ini'
+      );
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -158,10 +181,15 @@ const ProjectSettings: React.FC = observer(() => {
     try {
       const res = await api.get('/users/');
       setAllUsers(res.data);
-    } catch { /* only admins */ }
+    } catch {
+      /* only admins */
+    }
   };
 
-  const handleAddMember = async (values: { user_id: number; role: RoleProject }) => {
+  const handleAddMember = async (values: {
+    user_id: number;
+    role: RoleProject;
+  }) => {
     try {
       await api.post(`/projects/${projectId}/members`, values);
       setOpenAddMember(false);
@@ -184,7 +212,8 @@ const ProjectSettings: React.FC = observer(() => {
   const handleDeleteProject = () => {
     modal.confirm({
       title: 'Delete project?',
-      content: 'This will permanently delete the project and all its tasks and annotations.',
+      content:
+        'This will permanently delete the project and all its tasks and annotations.',
       okText: 'Delete',
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -224,7 +253,10 @@ const ProjectSettings: React.FC = observer(() => {
 
   const handleRemoveLabel = (label: string) => {
     const current = project?.config?.labels || [];
-    updateProjectConfig({ ...project?.config, labels: current.filter((l: string) => l !== label) });
+    updateProjectConfig({
+      ...project?.config,
+      labels: current.filter((l: string) => l !== label),
+    });
   };
 
   const handleMoveLabel = (label: string, direction: 'up' | 'down') => {
@@ -251,28 +283,55 @@ const ProjectSettings: React.FC = observer(() => {
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <Card title="Project Info" style={{ flex: 1, minWidth: 300 }}>
             <div style={{ marginBottom: 16 }}>
-              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Name</Typography.Text>
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
+              >
+                Name
+              </Typography.Text>
               <Typography.Text strong>{project?.name}</Typography.Text>
             </div>
             <div style={{ marginBottom: 16 }}>
-              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Type</Typography.Text>
-              <Tag color={project?.type === 'NER' ? 'magenta' : 'blue'}>{project?.type}</Tag>
+              <Typography.Text
+                type="secondary"
+                style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
+              >
+                Type
+              </Typography.Text>
+              <Tag color={project?.type === 'NER' ? 'magenta' : 'blue'}>
+                {project?.type}
+              </Tag>
             </div>
             {project?.type === 'TRANSLATION' && (
               <>
                 <div style={{ marginBottom: 16 }}>
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Source Language</Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
+                  >
+                    Source Language
+                  </Typography.Text>
                   <Select
                     size="small"
                     showSearch
                     value={project?.config?.source_language || 'en'}
                     style={{ width: 200 }}
-                    onChange={(val) => updateProjectConfig({ ...project?.config, source_language: val })}
+                    onChange={(val) =>
+                      updateProjectConfig({
+                        ...project?.config,
+                        source_language: val,
+                      })
+                    }
                     options={LANGUAGE_OPTIONS}
                   />
                 </div>
                 <div>
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>Target Languages</Typography.Text>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
+                  >
+                    Target Languages
+                  </Typography.Text>
                   <Select
                     size="small"
                     mode="multiple"
@@ -280,7 +339,12 @@ const ProjectSettings: React.FC = observer(() => {
                     value={project?.config?.target_languages || []}
                     style={{ width: '100%' }}
                     placeholder="Select target languages"
-                    onChange={(val) => updateProjectConfig({ ...project?.config, target_languages: val })}
+                    onChange={(val) =>
+                      updateProjectConfig({
+                        ...project?.config,
+                        target_languages: val,
+                      })
+                    }
                     options={LANGUAGE_OPTIONS}
                   />
                 </div>
@@ -289,10 +353,16 @@ const ProjectSettings: React.FC = observer(() => {
           </Card>
 
           {/* Auto-approve threshold */}
-          <Card title="Voting & Auto-Approve" style={{ flex: 1, minWidth: 300 }}>
-            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 12 }}>
-              Automatically approve annotations when they receive enough upvotes.
-              Set to 0 to disable auto-approve.
+          <Card
+            title="Voting & Auto-Approve"
+            style={{ flex: 1, minWidth: 300 }}
+          >
+            <Typography.Text
+              type="secondary"
+              style={{ display: 'block', marginBottom: 12, fontSize: 12 }}
+            >
+              Automatically approve annotations when they receive enough
+              upvotes. Set to 0 to disable auto-approve.
             </Typography.Text>
             <Space>
               <Input
@@ -300,18 +370,24 @@ const ProjectSettings: React.FC = observer(() => {
                 min={0}
                 max={50}
                 value={project?.config?.auto_approve_threshold ?? 0}
-                onChange={(e) => setAutoApproveThreshold(parseInt(e.target.value) || 0)}
+                onChange={(e) =>
+                  setAutoApproveThreshold(parseInt(e.target.value) || 0)
+                }
                 style={{ width: 80 }}
                 size="small"
               />
-              <Typography.Text style={{ fontSize: 12 }}>upvotes to auto-approve</Typography.Text>
+              <Typography.Text style={{ fontSize: 12 }}>
+                upvotes to auto-approve
+              </Typography.Text>
               <Button
                 size="small"
                 type="primary"
-                onClick={() => updateProjectConfig({
-                  ...project?.config,
-                  auto_approve_threshold: autoApproveThreshold,
-                })}
+                onClick={() =>
+                  updateProjectConfig({
+                    ...project?.config,
+                    auto_approve_threshold: autoApproveThreshold,
+                  })
+                }
               >
                 Save
               </Button>
@@ -330,48 +406,76 @@ const ProjectSettings: React.FC = observer(() => {
                   onPressEnter={handleAddLabel}
                   style={{ width: 160 }}
                 />
-                <Button size="small" type="primary" icon={<PlusOutlined />} onClick={handleAddLabel}>
+                <Button
+                  size="small"
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={handleAddLabel}
+                >
                   Add
                 </Button>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {(project?.config?.labels || []).map((label: string, idx: number) => (
-                  <div
-                    key={label}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 8,
-                      padding: '4px 8px',
-                      borderRadius: 6,
-                      background: themeToken.colorBgLayout,
-                    }}
-                  >
-                    <Tag color={LABEL_COLORS[label]} style={{ margin: 0 }}>{label}</Tag>
-                    <Typography.Text type="secondary" style={{ fontSize: 11, flex: 1 }}>
-                      Hotkey: {idx + 1 <= 9 ? idx + 1 : '-'}
-                    </Typography.Text>
-                    <Button
-                      type="text" size="small" icon={<ArrowUpOutlined style={{ fontSize: 10 }} />}
-                      onClick={() => handleMoveLabel(label, 'up')} disabled={idx === 0}
-                      style={{ width: 24, height: 24, minWidth: 24 }}
-                    />
-                    <Button
-                      type="text" size="small" icon={<ArrowDownOutlined style={{ fontSize: 10 }} />}
-                      onClick={() => handleMoveLabel(label, 'down')}
-                      disabled={idx === (project?.config?.labels || []).length - 1}
-                      style={{ width: 24, height: 24, minWidth: 24 }}
-                    />
-                    <Popconfirm title={`Remove ${label}?`} onConfirm={() => handleRemoveLabel(label)}>
-                      <Button type="text" size="small" danger icon={<DeleteOutlined style={{ fontSize: 10 }} />}
+                {(project?.config?.labels || []).map(
+                  (label: string, idx: number) => (
+                    <div
+                      key={label}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        background: themeToken.colorBgLayout,
+                      }}
+                    >
+                      <Tag color={LABEL_COLORS[label]} style={{ margin: 0 }}>
+                        {label}
+                      </Tag>
+                      <Typography.Text
+                        type="secondary"
+                        style={{ fontSize: 11, flex: 1 }}
+                      >
+                        Hotkey: {idx + 1 <= 9 ? idx + 1 : '-'}
+                      </Typography.Text>
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<ArrowUpOutlined style={{ fontSize: 10 }} />}
+                        onClick={() => handleMoveLabel(label, 'up')}
+                        disabled={idx === 0}
                         style={{ width: 24, height: 24, minWidth: 24 }}
                       />
-                    </Popconfirm>
-                  </div>
-                ))}
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<ArrowDownOutlined style={{ fontSize: 10 }} />}
+                        onClick={() => handleMoveLabel(label, 'down')}
+                        disabled={
+                          idx === (project?.config?.labels || []).length - 1
+                        }
+                        style={{ width: 24, height: 24, minWidth: 24 }}
+                      />
+                      <Popconfirm
+                        title={`Remove ${label}?`}
+                        onConfirm={() => handleRemoveLabel(label)}
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          danger
+                          icon={<DeleteOutlined style={{ fontSize: 10 }} />}
+                          style={{ width: 24, height: 24, minWidth: 24 }}
+                        />
+                      </Popconfirm>
+                    </div>
+                  )
+                )}
               </div>
               {(project?.config?.labels || []).length === 0 && (
-                <Typography.Text type="secondary">No labels configured. Default labels will be used.</Typography.Text>
+                <Typography.Text type="secondary">
+                  No labels configured. Default labels will be used.
+                </Typography.Text>
               )}
             </Card>
           )}
@@ -386,7 +490,10 @@ const ProjectSettings: React.FC = observer(() => {
       children: (
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <Card title="Import Data" style={{ flex: 1, minWidth: 300 }}>
-            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: 'block', marginBottom: 16 }}
+            >
               Upload INI files for Translation or JSON for NER.
             </Typography.Text>
             <Checkbox
@@ -401,42 +508,101 @@ const ProjectSettings: React.FC = observer(() => {
               showUploadList={false}
               disabled={uploading}
             >
-              <p className="ant-upload-drag-icon"><CloudUploadOutlined /></p>
+              <p className="ant-upload-drag-icon">
+                <CloudUploadOutlined />
+              </p>
               <p className="ant-upload-text">Click or drag file to upload</p>
             </Upload.Dragger>
-            {uploading && <Progress percent={50} status="active" style={{ marginTop: 16 }} />}
+            {uploading && (
+              <Progress
+                percent={50}
+                status="active"
+                style={{ marginTop: 16 }}
+              />
+            )}
 
             {/* Import preview */}
             <Modal
               title="Import Preview"
               open={!!importPreview}
-              onCancel={() => { setImportPreview(null); setPendingFile(null); }}
+              onCancel={() => {
+                setImportPreview(null);
+                setPendingFile(null);
+              }}
               onOk={handleConfirmImport}
               okText={`Import ${importPreview?.total_tasks || 0} tasks`}
               confirmLoading={uploading}
             >
               {importPreview && (
                 <div>
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: 'block', marginBottom: 8 }}
+                  >
                     File: {importPreview.filename}
                   </Typography.Text>
-                  <Space direction="vertical" style={{ width: '100%', marginBottom: 16 }}>
-                    <Typography.Text><strong>{importPreview.total_tasks}</strong> tasks found</Typography.Text>
+                  <Space
+                    direction="vertical"
+                    style={{ width: '100%', marginBottom: 16 }}
+                  >
+                    <Typography.Text>
+                      <strong>{importPreview.total_tasks}</strong> tasks found
+                    </Typography.Text>
                     {importPreview.with_entities > 0 && (
-                      <Typography.Text>{importPreview.with_entities} tasks with entities ({importPreview.entities_count} total)</Typography.Text>
+                      <Typography.Text>
+                        {importPreview.with_entities} tasks with entities (
+                        {importPreview.entities_count} total)
+                      </Typography.Text>
                     )}
                   </Space>
-                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4, fontSize: 12 }}>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
+                  >
                     Sample (first {Math.min(10, importPreview.sample.length)}):
                   </Typography.Text>
                   <div style={{ maxHeight: 200, overflow: 'auto' }}>
                     {importPreview.sample.map((s, i) => (
-                      <div key={i} style={{ padding: '4px 0', borderBottom: `1px solid ${themeToken.colorBorderSecondary}`, fontSize: 12 }}>
-                        {s.id && <Tag style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}>{s.id}</Tag>}
-                        {s.key && <Tag style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}>{s.key}</Tag>}
-                        <Typography.Text ellipsis style={{ fontSize: 12 }}>{s.text}</Typography.Text>
+                      <div
+                        key={i}
+                        style={{
+                          padding: '4px 0',
+                          borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
+                          fontSize: 12,
+                        }}
+                      >
+                        {s.id && (
+                          <Tag
+                            style={{
+                              fontSize: 10,
+                              padding: '0 4px',
+                              margin: '0 4px 0 0',
+                            }}
+                          >
+                            {s.id}
+                          </Tag>
+                        )}
+                        {s.key && (
+                          <Tag
+                            style={{
+                              fontSize: 10,
+                              padding: '0 4px',
+                              margin: '0 4px 0 0',
+                            }}
+                          >
+                            {s.key}
+                          </Tag>
+                        )}
+                        <Typography.Text ellipsis style={{ fontSize: 12 }}>
+                          {s.text}
+                        </Typography.Text>
                         {(s.entities_count ?? 0) > 0 && (
-                          <Tag color="blue" style={{ fontSize: 10, marginLeft: 4 }}>{s.entities_count} entities</Tag>
+                          <Tag
+                            color="blue"
+                            style={{ fontSize: 10, marginLeft: 4 }}
+                          >
+                            {s.entities_count} entities
+                          </Tag>
                         )}
                       </div>
                     ))}
@@ -453,12 +619,25 @@ const ProjectSettings: React.FC = observer(() => {
             </Modal>
           </Card>
           <Card title="Export Data" style={{ flex: 1, minWidth: 300 }}>
-            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 16 }}>
+            <Typography.Text
+              type="secondary"
+              style={{ display: 'block', marginBottom: 16 }}
+            >
               Download approved annotations for VerseBridge training.
             </Typography.Text>
             <Space>
-              <Button icon={<DownloadOutlined />} onClick={() => handleExport('json')}>JSON (NER)</Button>
-              <Button icon={<DownloadOutlined />} onClick={() => handleExport('ini')}>INI (Trans)</Button>
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={() => handleExport('json')}
+              >
+                JSON (NER)
+              </Button>
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={() => handleExport('ini')}
+              >
+                INI (Trans)
+              </Button>
             </Space>
           </Card>
         </div>
@@ -471,8 +650,21 @@ const ProjectSettings: React.FC = observer(() => {
       label: 'Members',
       children: (
         <>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 16 }}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => { fetchUsers(); setOpenAddMember(true); }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'flex-end',
+              marginBottom: 16,
+            }}
+          >
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                fetchUsers();
+                setOpenAddMember(true);
+              }}
+            >
               Add Member
             </Button>
           </div>
@@ -482,25 +674,52 @@ const ProjectSettings: React.FC = observer(() => {
             loading={membersLoading}
             pagination={false}
             columns={[
-              { title: 'Name', dataIndex: 'full_name', render: (v: string) => v || '\u2014' },
+              {
+                title: 'Name',
+                dataIndex: 'full_name',
+                render: (v: string) => v || '\u2014',
+              },
               { title: 'Email', dataIndex: 'email' },
               {
-                title: 'Role', dataIndex: 'role',
-                render: (role: string) => <Tag color={role === 'MANAGER' ? 'blue' : 'default'}>{role}</Tag>,
+                title: 'Role',
+                dataIndex: 'role',
+                render: (role: string) => (
+                  <Tag color={role === 'MANAGER' ? 'blue' : 'default'}>
+                    {role}
+                  </Tag>
+                ),
               },
               {
-                title: '', width: 60,
+                title: '',
+                width: 60,
                 render: (_: unknown, record: ProjectMember) => (
-                  <Popconfirm title="Remove this member?" onConfirm={() => handleRemoveMember(record.user_id)}>
-                    <Button type="text" danger icon={<DeleteOutlined />} size="small" />
+                  <Popconfirm
+                    title="Remove this member?"
+                    onConfirm={() => handleRemoveMember(record.user_id)}
+                  >
+                    <Button
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      size="small"
+                    />
                   </Popconfirm>
                 ),
               },
             ]}
           />
-          <Modal title="Add Project Member" open={openAddMember} onCancel={() => setOpenAddMember(false)} onOk={() => addForm.submit()}>
+          <Modal
+            title="Add Project Member"
+            open={openAddMember}
+            onCancel={() => setOpenAddMember(false)}
+            onOk={() => addForm.submit()}
+          >
             <Form form={addForm} layout="vertical" onFinish={handleAddMember}>
-              <Form.Item name="user_id" label="User" rules={[{ required: true }]}>
+              <Form.Item
+                name="user_id"
+                label="User"
+                rules={[{ required: true }]}
+              >
                 <Select placeholder="Select user">
                   {availableUsers.map((u) => (
                     <Select.Option key={u.id} value={u.id}>
@@ -509,7 +728,12 @@ const ProjectSettings: React.FC = observer(() => {
                   ))}
                 </Select>
               </Form.Item>
-              <Form.Item name="role" label="Role" rules={[{ required: true }]} initialValue="MEMBER">
+              <Form.Item
+                name="role"
+                label="Role"
+                rules={[{ required: true }]}
+                initialValue="MEMBER"
+              >
                 <Select>
                   <Select.Option value="MANAGER">Manager</Select.Option>
                   <Select.Option value="MEMBER">Member</Select.Option>
@@ -529,9 +753,15 @@ const ProjectSettings: React.FC = observer(() => {
         <Card>
           <Space direction="vertical">
             <Typography.Text type="danger">
-              Deleting a project removes all tasks, annotations, and members permanently.
+              Deleting a project removes all tasks, annotations, and members
+              permanently.
             </Typography.Text>
-            <Button danger type="primary" icon={<DeleteOutlined />} onClick={handleDeleteProject}>
+            <Button
+              danger
+              type="primary"
+              icon={<DeleteOutlined />}
+              onClick={handleDeleteProject}
+            >
               Delete Project
             </Button>
           </Space>

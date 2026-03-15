@@ -2,19 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate, useSearchParams } from 'react-router';
 import { authStore } from '../store/authStore';
-import {
-  Form,
-  Input,
-  Button,
-  Typography,
-  Alert,
-  Spin,
-} from 'antd';
-import {
-  UserOutlined,
-  LockOutlined,
-  MailOutlined,
-} from '@ant-design/icons';
+import { Form, Input, Button, Typography, Alert, Spin } from 'antd';
+import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { tokens } from '../styles/design-tokens';
 
 const AuthForm: React.FC = observer(() => {
@@ -134,10 +123,7 @@ const AuthForm: React.FC = observer(() => {
               name="fullName"
               rules={[{ required: true, message: 'Full name is required' }]}
             >
-              <Input
-                prefix={<UserOutlined />}
-                placeholder="Full name"
-              />
+              <Input prefix={<UserOutlined />} placeholder="Full name" />
             </Form.Item>
           )}
 
@@ -162,10 +148,7 @@ const AuthForm: React.FC = observer(() => {
               },
             ]}
           >
-            <Input.Password
-              prefix={<LockOutlined />}
-              placeholder="Password"
-            />
+            <Input.Password prefix={<LockOutlined />} placeholder="Password" />
           </Form.Item>
 
           {(isSetupMode || !isLogin) && (

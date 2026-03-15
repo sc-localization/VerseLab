@@ -199,7 +199,12 @@ const CommandPalette: React.FC = () => {
       }}
       style={{ top: '15%' }}
     >
-      <div style={{ padding: '12px 16px', borderBottom: `1px solid ${themeToken.colorBorderSecondary}` }}>
+      <div
+        style={{
+          padding: '12px 16px',
+          borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
+        }}
+      >
         <Input
           ref={inputRef}
           autoFocus
@@ -248,18 +253,29 @@ const CommandPalette: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 10,
-                      background: isSelected ? themeToken.colorBgTextHover : 'transparent',
+                      background: isSelected
+                        ? themeToken.colorBgTextHover
+                        : 'transparent',
                       transition: 'background 0.1s',
                     }}
                   >
-                    <span style={{ fontSize: 16, color: themeToken.colorTextSecondary }}>
+                    <span
+                      style={{
+                        fontSize: 16,
+                        color: themeToken.colorTextSecondary,
+                      }}
+                    >
                       {cmd.icon}
                     </span>
                     <div style={{ flex: 1 }}>
-                      <Typography.Text style={{ fontSize: 13 }}>{cmd.title}</Typography.Text>
+                      <Typography.Text style={{ fontSize: 13 }}>
+                        {cmd.title}
+                      </Typography.Text>
                     </div>
                     {cmd.description && (
-                      <Tag style={{ fontSize: 10, padding: '0 4px', margin: 0 }}>
+                      <Tag
+                        style={{ fontSize: 10, padding: '0 4px', margin: 0 }}
+                      >
                         {cmd.description}
                       </Tag>
                     )}

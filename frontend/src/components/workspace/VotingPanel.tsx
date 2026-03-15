@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Typography, Button, Space, Tag, Input, Tooltip, Empty, Spin, theme } from 'antd';
+import {
+  Typography,
+  Button,
+  Space,
+  Tag,
+  Input,
+  Tooltip,
+  Empty,
+  Spin,
+  theme,
+} from 'antd';
 import {
   LikeOutlined,
   LikeFilled,
@@ -19,10 +29,20 @@ interface Props {
 }
 
 const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6', ORG: '#8b5cf6', LOC: '#10b981', GPE: '#06b6d4',
-  FAC: '#f59e0b', MISC: '#6b7280', PRODUCT: '#ec4899', EVENT: '#f97316',
-  SHIP: '#0ea5e9', ARMOR: '#84cc16', WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6', DATE: '#a855f7', MONEY: '#eab308',
+  PER: '#3b82f6',
+  ORG: '#8b5cf6',
+  LOC: '#10b981',
+  GPE: '#06b6d4',
+  FAC: '#f59e0b',
+  MISC: '#6b7280',
+  PRODUCT: '#ec4899',
+  EVENT: '#f97316',
+  SHIP: '#0ea5e9',
+  ARMOR: '#84cc16',
+  WEAPON: '#ef4444',
+  QUANTITY: '#14b8a6',
+  DATE: '#a855f7',
+  MONEY: '#eab308',
 };
 
 const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
@@ -33,7 +53,8 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
 
   const { data: annotations = [], isLoading } = useQuery<TaskAnnotation[]>({
     queryKey: ['task-annotations', taskId],
-    queryFn: () => api.get(`/api/tasks/${taskId}/annotations`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/tasks/${taskId}/annotations`).then((r) => r.data),
     enabled: !!taskId,
   });
 
@@ -44,7 +65,9 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
 
   const handleComment = async (annotationId: number) => {
     if (!commentText.trim()) return;
-    await api.post(`/api/annotations/${annotationId}/comments`, { text: commentText });
+    await api.post(`/api/annotations/${annotationId}/comments`, {
+      text: commentText,
+    });
     setCommentText('');
     setCommentingId(null);
   };
@@ -55,12 +78,20 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
   const renderNERResult = (result: unknown) => {
     const entities = result as NEREntity[];
     if (!Array.isArray(entities) || entities.length === 0) {
-      return <Typography.Text type="secondary" style={{ fontSize: 12 }}>No entities</Typography.Text>;
+      return (
+        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          No entities
+        </Typography.Text>
+      );
     }
     return (
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         {entities.map((e, i) => (
-          <Tag key={i} color={LABEL_COLORS[e.label]} style={{ fontSize: 11, margin: 0 }}>
+          <Tag
+            key={i}
+            color={LABEL_COLORS[e.label]}
+            style={{ fontSize: 11, margin: 0 }}
+          >
             {e.text} <sub style={{ fontSize: 9 }}>{e.label}</sub>
           </Tag>
         ))}
@@ -74,7 +105,11 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
       <div>
         {Object.entries(translations).map(([lang, text]) => (
           <div key={lang} style={{ marginBottom: 2 }}>
-            <Tag style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}>{lang}</Tag>
+            <Tag
+              style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}
+            >
+              {lang}
+            </Tag>
             <Typography.Text style={{ fontSize: 12 }}>{text}</Typography.Text>
           </div>
         ))}
@@ -90,12 +125,18 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
         background: themeToken.colorBgContainer,
       }}
     >
-      <Typography.Text strong style={{ fontSize: 12, marginBottom: 8, display: 'block' }}>
+      <Typography.Text
+        strong
+        style={{ fontSize: 12, marginBottom: 8, display: 'block' }}
+      >
         Annotations ({annotations.length})
       </Typography.Text>
 
       {annotations.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No annotations yet" />
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description="No annotations yet"
+        />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {annotations.map((ann) => (
@@ -105,27 +146,42 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
                 padding: 10,
                 borderRadius: 8,
                 border: `1px solid ${ann.is_final ? themeToken.colorSuccess : themeToken.colorBorderSecondary}`,
-                background: ann.is_final ? `${themeToken.colorSuccess}08` : themeToken.colorBgLayout,
+                background: ann.is_final
+                  ? `${themeToken.colorSuccess}08`
+                  : themeToken.colorBgLayout,
               }}
             >
               {/* Header */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: 6,
+                }}
+              >
                 <Space size={4}>
                   <Typography.Text style={{ fontSize: 12 }}>
                     {ann.user_full_name || ann.user_email}
                   </Typography.Text>
                   <Tag
                     color={
-                      ann.status === 'APPROVED' ? 'success' :
-                      ann.status === 'REJECTED' ? 'error' :
-                      ann.status === 'SUBMITTED' ? 'warning' : 'default'
+                      ann.status === 'APPROVED'
+                        ? 'success'
+                        : ann.status === 'REJECTED'
+                          ? 'error'
+                          : ann.status === 'SUBMITTED'
+                            ? 'warning'
+                            : 'default'
                     }
                     style={{ fontSize: 10, padding: '0 4px', margin: 0 }}
                   >
                     {ann.status}
                   </Tag>
                   {ann.is_final && (
-                    <CheckCircleOutlined style={{ color: themeToken.colorSuccess, fontSize: 12 }} />
+                    <CheckCircleOutlined
+                      style={{ color: themeToken.colorSuccess, fontSize: 12 }}
+                    />
                   )}
                 </Space>
                 <Typography.Text type="secondary" style={{ fontSize: 10 }}>
@@ -137,13 +193,19 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
               <div style={{ marginBottom: 8 }}>
                 {projectType === 'NER'
                   ? renderNERResult(ann.result)
-                  : renderTranslationResult(ann.result)
-                }
+                  : renderTranslationResult(ann.result)}
               </div>
 
               {/* Review note */}
               {ann.review_note && (
-                <div style={{ marginBottom: 6, padding: '4px 8px', borderRadius: 4, background: themeToken.colorBgTextHover }}>
+                <div
+                  style={{
+                    marginBottom: 6,
+                    padding: '4px 8px',
+                    borderRadius: 4,
+                    background: themeToken.colorBgTextHover,
+                  }}
+                >
                   <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                     Review: {ann.review_note}
                   </Typography.Text>
@@ -156,7 +218,15 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
                   <Button
                     type="text"
                     size="small"
-                    icon={ann.user_vote === 1 ? <LikeFilled style={{ color: themeToken.colorSuccess }} /> : <LikeOutlined />}
+                    icon={
+                      ann.user_vote === 1 ? (
+                        <LikeFilled
+                          style={{ color: themeToken.colorSuccess }}
+                        />
+                      ) : (
+                        <LikeOutlined />
+                      )
+                    }
                     onClick={() => handleVote(ann.id, 1)}
                     style={{ padding: '0 4px' }}
                   >
@@ -167,7 +237,15 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
                   <Button
                     type="text"
                     size="small"
-                    icon={ann.user_vote === -1 ? <DislikeFilled style={{ color: themeToken.colorError }} /> : <DislikeOutlined />}
+                    icon={
+                      ann.user_vote === -1 ? (
+                        <DislikeFilled
+                          style={{ color: themeToken.colorError }}
+                        />
+                      ) : (
+                        <DislikeOutlined />
+                      )
+                    }
                     onClick={() => handleVote(ann.id, -1)}
                     style={{ padding: '0 4px' }}
                   >
@@ -179,7 +257,9 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
                     type="text"
                     size="small"
                     icon={<CommentOutlined />}
-                    onClick={() => setCommentingId(commentingId === ann.id ? null : ann.id)}
+                    onClick={() =>
+                      setCommentingId(commentingId === ann.id ? null : ann.id)
+                    }
                   />
                 </Tooltip>
               </div>
@@ -195,7 +275,11 @@ const VotingPanel: React.FC<Props> = ({ taskId, projectType }) => {
                     onPressEnter={() => handleComment(ann.id)}
                     style={{ fontSize: 12 }}
                   />
-                  <Button size="small" type="primary" onClick={() => handleComment(ann.id)}>
+                  <Button
+                    size="small"
+                    type="primary"
+                    onClick={() => handleComment(ann.id)}
+                  >
                     Send
                   </Button>
                 </div>

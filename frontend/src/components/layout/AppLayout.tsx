@@ -53,9 +53,15 @@ const AppLayout: React.FC = observer(() => {
   const [unreadCount, setUnreadCount] = useState(0);
   const user = authStore.user;
 
-  // Detect project context
+  // Detect project context (deferred to avoid antd Menu layout thrashing)
   const projectMatch = location.pathname.match(/\/projects\/(\d+)/);
-  const projectId = projectMatch ? projectMatch[1] : null;
+  const currentProjectId = projectMatch ? projectMatch[1] : null;
+  const [projectId, setProjectId] = useState<string | null>(null);
+  useEffect(() => {
+    // Defer menu item changes to next frame to prevent Typography ellipsis loop
+    const id = requestAnimationFrame(() => setProjectId(currentProjectId));
+    return () => cancelAnimationFrame(id);
+  }, [currentProjectId]);
 
   useEffect(() => {
     fetchNotifications();
@@ -205,12 +211,17 @@ const AppLayout: React.FC = observer(() => {
             <List.Item
               style={{
                 padding: '8px 12px',
-                background: item.is_read ? 'transparent' : themeToken.colorBgTextHover,
+                background: item.is_read
+                  ? 'transparent'
+                  : themeToken.colorBgTextHover,
               }}
             >
               <List.Item.Meta
                 title={
-                  <Typography.Text style={{ fontSize: 13 }} strong={!item.is_read}>
+                  <Typography.Text
+                    style={{ fontSize: 13 }}
+                    strong={!item.is_read}
+                  >
                     {item.title}
                   </Typography.Text>
                 }
@@ -284,16 +295,23 @@ const AppLayout: React.FC = observer(() => {
             size="small"
           />
         </div>
-        <Menu
-          mode="inline"
-          selectedKeys={[location.pathname]}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-          style={{ border: 'none', padding: '8px 4px' }}
-        />
+        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+          <Menu
+            mode="inline"
+            selectedKeys={[location.pathname]}
+            items={menuItems}
+            onClick={({ key }) => navigate(key)}
+            style={{ border: 'none', padding: '8px 4px' }}
+          />
+        </div>
       </Sider>
 
-      <Layout style={{ marginLeft: collapsed ? 80 : 240, transition: 'margin-left 0.2s' }}>
+      <Layout
+        style={{
+          marginLeft: collapsed ? 80 : 240,
+          transition: 'margin-left 0.2s',
+        }}
+      >
         <Header
           style={{
             padding: '0 24px',
@@ -336,7 +354,10 @@ const AppLayout: React.FC = observer(() => {
 
             <Dropdown menu={{ items: userMenuItems }} trigger={['click']}>
               <Space style={{ cursor: 'pointer' }}>
-                <Avatar size="small" style={{ background: themeToken.colorPrimary }}>
+                <Avatar
+                  size="small"
+                  style={{ background: themeToken.colorPrimary }}
+                >
                   {(user?.full_name || user?.email || '?')[0].toUpperCase()}
                 </Avatar>
                 <Typography.Text style={{ fontSize: 13 }}>

@@ -30,7 +30,12 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { authStore } from '../store/authStore';
 import api from '../api/client';
-import type { Project, ProjectType, OverviewStats, ProjectStats } from '../types/api';
+import type {
+  Project,
+  ProjectType,
+  OverviewStats,
+  ProjectStats,
+} from '../types/api';
 import { tokens } from '../styles/design-tokens';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import { motion } from 'framer-motion';
@@ -75,7 +80,12 @@ const Dashboard: React.FC = observer(() => {
   });
 
   const createProject = useMutation({
-    mutationFn: (values: { name: string; type: ProjectType; source_language?: string; target_languages?: string[] }) => {
+    mutationFn: (values: {
+      name: string;
+      type: ProjectType;
+      source_language?: string;
+      target_languages?: string[];
+    }) => {
       const { source_language, target_languages, ...rest } = values;
       const config: Record<string, unknown> = {};
       if (source_language) config.source_language = source_language;
@@ -90,25 +100,37 @@ const Dashboard: React.FC = observer(() => {
   });
 
   const filteredProjects = projects.filter((p) => {
-    if (searchText && !p.name.toLowerCase().includes(searchText.toLowerCase())) return false;
+    if (searchText && !p.name.toLowerCase().includes(searchText.toLowerCase()))
+      return false;
     if (typeFilter && p.type !== typeFilter) return false;
     return true;
   });
 
-  const totalTasks = Object.values(projectStats).reduce((sum, s) => sum + s.total_tasks, 0);
-  const totalPending = Object.values(projectStats).reduce((sum, s) => sum + s.pending_review, 0);
+  const totalTasks = Object.values(projectStats).reduce(
+    (sum, s) => sum + s.total_tasks,
+    0
+  );
+  const totalPending = Object.values(projectStats).reduce(
+    (sum, s) => sum + s.pending_review,
+    0
+  );
 
   // Find the project with the most pending work for "Continue" button
-  const lastActiveProject = projects.length > 0
-    ? projects.reduce((best, p) => {
-        const s = projectStats[p.id];
-        const bS = projectStats[best.id];
-        if (!s) return best;
-        if (!bS) return p;
-        if (s.total_tasks - s.approved_tasks > bS.total_tasks - bS.approved_tasks) return p;
-        return best;
-      })
-    : null;
+  const lastActiveProject =
+    projects.length > 0
+      ? projects.reduce((best, p) => {
+          const s = projectStats[p.id];
+          const bS = projectStats[best.id];
+          if (!s) return best;
+          if (!bS) return p;
+          if (
+            s.total_tasks - s.approved_tasks >
+            bS.total_tasks - bS.approved_tasks
+          )
+            return p;
+          return best;
+        })
+      : null;
 
   return (
     <div style={{ padding: 24 }}>
@@ -119,7 +141,9 @@ const Dashboard: React.FC = observer(() => {
             type="primary"
             size="large"
             icon={<AppstoreOutlined />}
-            onClick={() => navigate(`/projects/${lastActiveProject.id}/workspace`)}
+            onClick={() =>
+              navigate(`/projects/${lastActiveProject.id}/workspace`)
+            }
           >
             Continue: {lastActiveProject.name}
           </Button>
@@ -132,12 +156,24 @@ const Dashboard: React.FC = observer(() => {
           {[
             ...(authStore.isAdmin
               ? [
-                  { title: 'Users', value: overview.total_users, color: tokens.colors.primary },
+                  {
+                    title: 'Users',
+                    value: overview.total_users,
+                    color: tokens.colors.primary,
+                  },
                 ]
               : []),
-            { title: 'Projects', value: projects.length, color: tokens.colors.accent },
+            {
+              title: 'Projects',
+              value: projects.length,
+              color: tokens.colors.accent,
+            },
             { title: 'Tasks', value: totalTasks, color: tokens.colors.success },
-            { title: 'Pending Review', value: totalPending, color: tokens.colors.warning },
+            {
+              title: 'Pending Review',
+              value: totalPending,
+              color: tokens.colors.warning,
+            },
           ].map((stat, i) => (
             <Col xs={12} sm={6} key={stat.title}>
               <motion.div
@@ -155,7 +191,9 @@ const Dashboard: React.FC = observer(() => {
                 >
                   <Statistic
                     title={
-                      <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}>
+                      <span
+                        style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}
+                      >
                         {stat.title}
                       </span>
                     }
@@ -226,7 +264,11 @@ const Dashboard: React.FC = observer(() => {
         </Row>
       ) : filteredProjects.length === 0 ? (
         <Card>
-          <Empty description={searchText ? 'No matching projects' : 'No projects yet'}>
+          <Empty
+            description={
+              searchText ? 'No matching projects' : 'No projects yet'
+            }
+          >
             {authStore.isAdmin && !searchText && (
               <Button type="primary" onClick={() => setModalOpen(true)}>
                 Create your first project
@@ -254,7 +296,9 @@ const Dashboard: React.FC = observer(() => {
                         <Button
                           type="link"
                           icon={<AppstoreOutlined />}
-                          onClick={() => navigate(`/projects/${project.id}/workspace`)}
+                          onClick={() =>
+                            navigate(`/projects/${project.id}/workspace`)
+                          }
                         >
                           Workspace
                         </Button>
@@ -263,7 +307,9 @@ const Dashboard: React.FC = observer(() => {
                         key="stats"
                         type="link"
                         icon={<BarChartOutlined />}
-                        onClick={() => navigate(`/projects/${project.id}/stats`)}
+                        onClick={() =>
+                          navigate(`/projects/${project.id}/stats`)
+                        }
                       >
                         Stats
                       </Button>,
@@ -271,7 +317,9 @@ const Dashboard: React.FC = observer(() => {
                         key="settings"
                         type="link"
                         icon={<SettingOutlined />}
-                        onClick={() => navigate(`/projects/${project.id}/settings`)}
+                        onClick={() =>
+                          navigate(`/projects/${project.id}/settings`)
+                        }
                       >
                         Settings
                       </Button>,
@@ -290,13 +338,18 @@ const Dashboard: React.FC = observer(() => {
                             justifyContent: 'center',
                           }}
                         >
-                          <FolderOutlined style={{ color: 'white', fontSize: 18 }} />
+                          <FolderOutlined
+                            style={{ color: 'white', fontSize: 18 }}
+                          />
                         </div>
                       }
                       title={
                         <Space>
                           {project.name}
-                          <Tag color={project.type === 'NER' ? 'magenta' : 'blue'} style={{ fontSize: 11 }}>
+                          <Tag
+                            color={project.type === 'NER' ? 'magenta' : 'blue'}
+                            style={{ fontSize: 11 }}
+                          >
                             {project.type}
                           </Tag>
                         </Space>
@@ -305,11 +358,23 @@ const Dashboard: React.FC = observer(() => {
                         <div>
                           {stats && (
                             <div style={{ marginBottom: 8 }}>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  marginBottom: 4,
+                                }}
+                              >
+                                <Typography.Text
+                                  type="secondary"
+                                  style={{ fontSize: 12 }}
+                                >
                                   {stats.total_tasks} tasks
                                 </Typography.Text>
-                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                <Typography.Text
+                                  type="secondary"
+                                  style={{ fontSize: 12 }}
+                                >
                                   {progress}%
                                 </Typography.Text>
                               </div>
@@ -321,7 +386,10 @@ const Dashboard: React.FC = observer(() => {
                               />
                             </div>
                           )}
-                          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          <Typography.Text
+                            type="secondary"
+                            style={{ fontSize: 12 }}
+                          >
                             {new Date(project.created_at).toLocaleDateString()}
                           </Typography.Text>
                         </div>
@@ -348,30 +416,60 @@ const Dashboard: React.FC = observer(() => {
           onFinish={(values) => createProject.mutate(values)}
           initialValues={{ type: 'TRANSLATION' }}
         >
-          <Form.Item name="name" label="Project Name" rules={[{ required: true }]}>
+          <Form.Item
+            name="name"
+            label="Project Name"
+            rules={[{ required: true }]}
+          >
             <Input />
           </Form.Item>
           <Form.Item name="type" label="Type" rules={[{ required: true }]}>
             <Select>
               <Select.Option value="TRANSLATION">Translation</Select.Option>
-              <Select.Option value="NER">Named Entity Recognition (NER)</Select.Option>
+              <Select.Option value="NER">
+                Named Entity Recognition (NER)
+              </Select.Option>
             </Select>
           </Form.Item>
-          <Form.Item noStyle shouldUpdate={(prev, cur) => prev.type !== cur.type}>
+          <Form.Item
+            noStyle
+            shouldUpdate={(prev, cur) => prev.type !== cur.type}
+          >
             {({ getFieldValue }) =>
               getFieldValue('type') === 'TRANSLATION' && (
                 <>
-                  <Form.Item name="source_language" label="Source Language" initialValue="en">
+                  <Form.Item
+                    name="source_language"
+                    label="Source Language"
+                    initialValue="en"
+                  >
                     <Select showSearch>
                       {LANGUAGE_OPTIONS.map((l) => (
-                        <Select.Option key={l.value} value={l.value}>{l.label}</Select.Option>
+                        <Select.Option key={l.value} value={l.value}>
+                          {l.label}
+                        </Select.Option>
                       ))}
                     </Select>
                   </Form.Item>
-                  <Form.Item name="target_languages" label="Target Languages" rules={[{ required: true, message: 'Select at least one target language' }]}>
-                    <Select mode="multiple" showSearch placeholder="Select target languages">
+                  <Form.Item
+                    name="target_languages"
+                    label="Target Languages"
+                    rules={[
+                      {
+                        required: true,
+                        message: 'Select at least one target language',
+                      },
+                    ]}
+                  >
+                    <Select
+                      mode="multiple"
+                      showSearch
+                      placeholder="Select target languages"
+                    >
                       {LANGUAGE_OPTIONS.map((l) => (
-                        <Select.Option key={l.value} value={l.value}>{l.label}</Select.Option>
+                        <Select.Option key={l.value} value={l.value}>
+                          {l.label}
+                        </Select.Option>
                       ))}
                     </Select>
                   </Form.Item>

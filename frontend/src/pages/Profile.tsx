@@ -1,14 +1,6 @@
 import React, { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import {
-  Typography,
-  Card,
-  Form,
-  Input,
-  Button,
-  message,
-  Divider,
-} from 'antd';
+import { Typography, Card, Form, Input, Button, message, Divider } from 'antd';
 import { authStore } from '../store/authStore';
 import api from '../api/client';
 

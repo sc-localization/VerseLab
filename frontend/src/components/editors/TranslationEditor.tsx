@@ -1,6 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Typography, Tabs, Button, Input, Space, Tooltip, Tag, theme } from 'antd';
-import { SendOutlined, CopyOutlined, ForwardOutlined, UserOutlined } from '@ant-design/icons';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Tabs, Button, Input, Space, Tooltip, Tag, theme } from 'antd';
+import {
+  SendOutlined,
+  CopyOutlined,
+  ForwardOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import { authStore } from '../../store/authStore';
@@ -27,13 +32,15 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   const [activeTab, setActiveTab] = useState(targetLangs[0]);
   const [translations, setTranslations] = useState<Record<string, string>>({});
 
-  const sourceText = 'source' in task.data ? (task.data as { source: string }).source : '';
+  const sourceText =
+    'source' in task.data ? (task.data as { source: string }).source : '';
   const iniKey = 'key' in task.data ? (task.data as { key: string }).key : '';
 
   // Fetch existing annotations for this task
   const { data: existingAnnotations = [] } = useQuery<TaskAnnotation[]>({
     queryKey: ['task-annotations', task.id],
-    queryFn: () => api.get(`/api/tasks/${task.id}/annotations`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/tasks/${task.id}/annotations`).then((r) => r.data),
     enabled: !!task.id,
   });
 
@@ -46,12 +53,16 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   // Fetch glossary
   const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
     queryKey: ['glossary', task.project_id],
-    queryFn: () => api.get(`/api/projects/${task.project_id}/glossary`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${task.project_id}/glossary`).then((r) => r.data),
     staleTime: 60_000,
   });
 
   const matchedTerms = useMemo(
-    () => glossary.filter((g) => sourceText.toLowerCase().includes(g.source_term.toLowerCase())),
+    () =>
+      glossary.filter((g) =>
+        sourceText.toLowerCase().includes(g.source_term.toLowerCase())
+      ),
     [glossary, sourceText]
   );
 
@@ -61,7 +72,9 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     targetLangs.forEach((lang) => (initial[lang] = ''));
 
     if (existingAnnotations.length > 0) {
-      const own = existingAnnotations.find((a) => a.user_id === authStore.user?.id);
+      const own = existingAnnotations.find(
+        (a) => a.user_id === authStore.user?.id
+      );
       const source = own || existingAnnotations[0];
       const result = source.result as Record<string, string>;
       if (result && typeof result === 'object') {
@@ -83,7 +96,10 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   };
 
   const handleInsertTerm = (term: GlossaryTerm) => {
-    const translation = term.translations[activeTab] || Object.values(term.translations)[0] || term.source_term;
+    const translation =
+      term.translations[activeTab] ||
+      Object.values(term.translations)[0] ||
+      term.source_term;
     setTranslations((prev) => ({
       ...prev,
       [activeTab]: (prev[activeTab] || '') + translation,
@@ -98,14 +114,23 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
   const renderSourceText = () => {
     if (matchedTerms.length === 0) {
       return (
-        <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', fontSize: '1.05rem', lineHeight: 1.8, margin: 0 }}>
+        <div
+          style={{
+            whiteSpace: 'pre-wrap',
+            fontSize: '1.05rem',
+            lineHeight: 1.8,
+            margin: 0,
+          }}
+        >
           {sourceText}
-        </Typography.Paragraph>
+        </div>
       );
     }
 
     // Sort terms by length (longest first) to avoid partial matches
-    const sortedTerms = [...matchedTerms].sort((a, b) => b.source_term.length - a.source_term.length);
+    const sortedTerms = [...matchedTerms].sort(
+      (a, b) => b.source_term.length - a.source_term.length
+    );
 
     // Simple split approach
     const regex = new RegExp(
@@ -115,7 +140,14 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
     const segments = sourceText.split(regex);
 
     return (
-      <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', fontSize: '1.05rem', lineHeight: 1.8, margin: 0 }}>
+      <div
+        style={{
+          whiteSpace: 'pre-wrap',
+          fontSize: '1.05rem',
+          lineHeight: 1.8,
+          margin: 0,
+        }}
+      >
         {segments.map((seg, i) => {
           const matchedTerm = sortedTerms.find(
             (t) => t.source_term.toLowerCase() === seg.toLowerCase()
@@ -126,13 +158,21 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
                 key={i}
                 title={
                   <div>
-                    {Object.entries(matchedTerm.translations).map(([lang, trans]) => (
-                      <div key={lang}>
-                        <strong>{lang}:</strong> {trans}
+                    {Object.entries(matchedTerm.translations).map(
+                      ([lang, trans]) => (
+                        <div key={lang}>
+                          <strong>{lang}:</strong> {trans}
+                        </div>
+                      )
+                    )}
+                    {matchedTerm.notes && (
+                      <div style={{ marginTop: 4, opacity: 0.8 }}>
+                        {matchedTerm.notes}
                       </div>
-                    ))}
-                    {matchedTerm.notes && <div style={{ marginTop: 4, opacity: 0.8 }}>{matchedTerm.notes}</div>}
-                    <div style={{ marginTop: 4, fontSize: 11, opacity: 0.6 }}>Click to insert</div>
+                    )}
+                    <div style={{ marginTop: 4, fontSize: 11, opacity: 0.6 }}>
+                      Click to insert
+                    </div>
                   </div>
                 }
               >
@@ -153,14 +193,21 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
           }
           return <span key={i}>{seg}</span>;
         })}
-      </Typography.Paragraph>
+      </div>
     );
   };
 
   return (
     <div style={{ display: 'flex', height: '100%' }}>
       {/* Source panel */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', borderRight: '1px solid var(--ant-color-border)' }}>
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          borderRight: '1px solid var(--ant-color-border)',
+        }}
+      >
         <div
           style={{
             padding: '8px 16px',
@@ -171,19 +218,35 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
           }}
         >
           <Space>
-            <Typography.Text strong style={{ fontSize: 13 }}>
+            <span style={{ fontWeight: 600, fontSize: 13 }}>
               SOURCE ({config?.source_language || 'en'})
-            </Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            </span>
+            <span
+              style={{ fontSize: 11, color: 'var(--ant-color-text-secondary)' }}
+            >
               {sourceWordCount} words
-            </Typography.Text>
+            </span>
           </Space>
         </div>
         {iniKey && (
-          <div style={{ padding: '6px 16px', borderBottom: '1px solid var(--ant-color-border)', background: 'var(--ant-color-bg-text-hover)' }}>
-            <Typography.Text code style={{ fontSize: 11, wordBreak: 'break-all' }}>
+          <div
+            style={{
+              padding: '6px 16px',
+              borderBottom: '1px solid var(--ant-color-border)',
+              background: 'var(--ant-color-bg-text-hover)',
+            }}
+          >
+            <code
+              style={{
+                fontSize: 11,
+                wordBreak: 'break-all',
+                padding: '2px 4px',
+                background: 'var(--ant-color-bg-text-hover)',
+                borderRadius: 4,
+              }}
+            >
               {iniKey}
-            </Typography.Text>
+            </code>
           </div>
         )}
         <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
@@ -261,9 +324,16 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
               overflow: 'auto',
             }}
           >
-            <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 6 }}>
+            <span
+              style={{
+                fontSize: 11,
+                display: 'block',
+                marginBottom: 6,
+                color: 'var(--ant-color-text-secondary)',
+              }}
+            >
               <UserOutlined /> Other suggestions ({otherSuggestions.length})
-            </Typography.Text>
+            </span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {otherSuggestions.map((ann) => {
                 const result = ann.result as Record<string, string>;
@@ -283,11 +353,22 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
                     title="Click to use this translation"
                   >
                     <Space size={4} style={{ marginBottom: 2 }}>
-                      <Typography.Text type="secondary" style={{ fontSize: 10 }}>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          color: 'var(--ant-color-text-secondary)',
+                        }}
+                      >
                         {ann.user_full_name || ann.user_email}
-                      </Typography.Text>
+                      </span>
                       <Tag
-                        color={ann.status === 'APPROVED' ? 'success' : ann.status === 'REJECTED' ? 'error' : 'default'}
+                        color={
+                          ann.status === 'APPROVED'
+                            ? 'success'
+                            : ann.status === 'REJECTED'
+                              ? 'error'
+                              : 'default'
+                        }
                         style={{ fontSize: 9, padding: '0 3px', margin: 0 }}
                       >
                         {ann.status}
@@ -311,9 +392,11 @@ const TranslationEditor: React.FC<Props> = ({ task, config, onSubmit }) => {
           }}
         >
           <Space>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            <span
+              style={{ fontSize: 12, color: 'var(--ant-color-text-secondary)' }}
+            >
               {targetWordCount} words
-            </Typography.Text>
+            </span>
           </Space>
           <Space>
             <Button

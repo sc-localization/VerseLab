@@ -21,7 +21,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import api from '../api/client';
-import type { ProjectStats as ProjectStatsType, AnnotatorStats } from '../types/api';
+import type {
+  ProjectStats as ProjectStatsType,
+  AnnotatorStats,
+} from '../types/api';
 import { tokens } from '../styles/design-tokens';
 
 interface TimelineEntry {
@@ -37,10 +40,20 @@ interface LabelEntry {
 }
 
 const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6', ORG: '#8b5cf6', LOC: '#10b981', GPE: '#06b6d4',
-  FAC: '#f59e0b', MISC: '#6b7280', PRODUCT: '#ec4899', EVENT: '#f97316',
-  SHIP: '#0ea5e9', ARMOR: '#84cc16', WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6', DATE: '#a855f7', MONEY: '#eab308',
+  PER: '#3b82f6',
+  ORG: '#8b5cf6',
+  LOC: '#10b981',
+  GPE: '#06b6d4',
+  FAC: '#f59e0b',
+  MISC: '#6b7280',
+  PRODUCT: '#ec4899',
+  EVENT: '#f97316',
+  SHIP: '#0ea5e9',
+  ARMOR: '#84cc16',
+  WEAPON: '#ef4444',
+  QUANTITY: '#14b8a6',
+  DATE: '#a855f7',
+  MONEY: '#eab308',
 };
 
 const ProjectStats: React.FC = () => {
@@ -49,22 +62,26 @@ const ProjectStats: React.FC = () => {
 
   const { data: stats, isLoading } = useQuery<ProjectStatsType>({
     queryKey: ['project-stats', projectId],
-    queryFn: () => api.get(`/api/projects/${projectId}/stats`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${projectId}/stats`).then((r) => r.data),
   });
 
   const { data: annotatorStats = [] } = useQuery<AnnotatorStats[]>({
     queryKey: ['annotator-stats', projectId],
-    queryFn: () => api.get(`/api/projects/${projectId}/annotator-stats`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${projectId}/annotator-stats`).then((r) => r.data),
   });
 
   const { data: timeline = [] } = useQuery<TimelineEntry[]>({
     queryKey: ['stats-timeline', projectId],
-    queryFn: () => api.get(`/api/projects/${projectId}/stats/timeline`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${projectId}/stats/timeline`).then((r) => r.data),
   });
 
   const { data: labelStats = [] } = useQuery<LabelEntry[]>({
     queryKey: ['stats-labels', projectId],
-    queryFn: () => api.get(`/api/projects/${projectId}/stats/labels`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${projectId}/stats/labels`).then((r) => r.data),
   });
 
   if (isLoading) {
@@ -76,16 +93,40 @@ const ProjectStats: React.FC = () => {
   // ETA calculation
   const remainingTasks = stats.total_tasks - stats.approved_tasks;
   const recentDays = timeline.filter((t) => t.approved > 0);
-  const avgApprovedPerDay = recentDays.length > 0
-    ? recentDays.reduce((sum, t) => sum + t.approved, 0) / recentDays.length
-    : 0;
-  const etaDays = avgApprovedPerDay > 0 ? Math.ceil(remainingTasks / avgApprovedPerDay) : null;
+  const avgApprovedPerDay =
+    recentDays.length > 0
+      ? recentDays.reduce((sum, t) => sum + t.approved, 0) / recentDays.length
+      : 0;
+  const etaDays =
+    avgApprovedPerDay > 0
+      ? Math.ceil(remainingTasks / avgApprovedPerDay)
+      : null;
 
   const kpis = [
-    { title: 'Total Tasks', value: stats.total_tasks, icon: <FileTextOutlined />, color: tokens.colors.primary },
-    { title: 'Approved', value: stats.approved_tasks, icon: <CheckCircleOutlined />, color: tokens.colors.success },
-    { title: 'Rejected', value: stats.rejected_tasks, icon: <CloseCircleOutlined />, color: tokens.colors.error },
-    { title: 'Pending Review', value: stats.pending_review, icon: <ClockCircleOutlined />, color: tokens.colors.warning },
+    {
+      title: 'Total Tasks',
+      value: stats.total_tasks,
+      icon: <FileTextOutlined />,
+      color: tokens.colors.primary,
+    },
+    {
+      title: 'Approved',
+      value: stats.approved_tasks,
+      icon: <CheckCircleOutlined />,
+      color: tokens.colors.success,
+    },
+    {
+      title: 'Rejected',
+      value: stats.rejected_tasks,
+      icon: <CloseCircleOutlined />,
+      color: tokens.colors.error,
+    },
+    {
+      title: 'Pending Review',
+      value: stats.pending_review,
+      icon: <ClockCircleOutlined />,
+      color: tokens.colors.warning,
+    },
   ];
 
   // Max for timeline bar chart
@@ -142,7 +183,10 @@ const ProjectStats: React.FC = () => {
                   <Typography.Text strong>
                     ETA: ~{etaDays} day{etaDays !== 1 ? 's' : ''} remaining
                   </Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block' }}>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 11, display: 'block' }}
+                  >
                     ({avgApprovedPerDay.toFixed(1)} approved/day avg)
                   </Typography.Text>
                 </>
@@ -162,9 +206,15 @@ const ProjectStats: React.FC = () => {
                   title: 'Annotator',
                   render: (_, r: AnnotatorStats) => r.full_name || r.email,
                 },
-                { title: 'Total', dataIndex: 'total_annotations', width: 60, align: 'center' },
                 {
-                  title: 'Status', width: 180,
+                  title: 'Total',
+                  dataIndex: 'total_annotations',
+                  width: 60,
+                  align: 'center',
+                },
+                {
+                  title: 'Status',
+                  width: 180,
                   render: (_, r: AnnotatorStats) => (
                     <>
                       <Tag color="success">{r.approved}</Tag>
@@ -182,7 +232,14 @@ const ProjectStats: React.FC = () => {
       {/* Timeline chart (simple CSS bar chart) */}
       {timeline.length > 0 && (
         <Card title="Activity (Last 30 Days)" style={{ marginBottom: 24 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 120 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-end',
+              gap: 2,
+              height: 120,
+            }}
+          >
             {timeline.map((entry) => (
               <div
                 key={entry.date}
@@ -196,7 +253,15 @@ const ProjectStats: React.FC = () => {
                 }}
                 title={`${entry.date}: ${entry.total} total, ${entry.approved} approved`}
               >
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: 100 }}>
+                <div
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'flex-end',
+                    height: 100,
+                  }}
+                >
                   <div
                     style={{
                       width: '100%',
@@ -215,7 +280,10 @@ const ProjectStats: React.FC = () => {
                     }}
                   />
                 </div>
-                <Typography.Text type="secondary" style={{ fontSize: 8, lineHeight: 1, marginTop: 2 }}>
+                <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 8, lineHeight: 1, marginTop: 2 }}
+                >
                   {entry.date.slice(5)}
                 </Typography.Text>
               </div>
@@ -223,12 +291,30 @@ const ProjectStats: React.FC = () => {
           </div>
           <div style={{ marginTop: 8, display: 'flex', gap: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div style={{ width: 12, height: 12, borderRadius: 2, background: tokens.colors.success }} />
-              <Typography.Text type="secondary" style={{ fontSize: 11 }}>Approved</Typography.Text>
+              <div
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: 2,
+                  background: tokens.colors.success,
+                }}
+              />
+              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                Approved
+              </Typography.Text>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div style={{ width: 12, height: 12, borderRadius: 2, background: themeToken.colorBorderSecondary }} />
-              <Typography.Text type="secondary" style={{ fontSize: 11 }}>Other</Typography.Text>
+              <div
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: 2,
+                  background: themeToken.colorBorderSecondary,
+                }}
+              />
+              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+                Other
+              </Typography.Text>
             </div>
           </div>
         </Card>
@@ -241,22 +327,39 @@ const ProjectStats: React.FC = () => {
             {labelStats.map((entry) => {
               const maxCount = labelStats[0]?.count || 1;
               return (
-                <div key={entry.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Tag color={LABEL_COLORS[entry.label]} style={{ width: 80, textAlign: 'center', margin: 0 }}>
+                <div
+                  key={entry.label}
+                  style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                >
+                  <Tag
+                    color={LABEL_COLORS[entry.label]}
+                    style={{ width: 80, textAlign: 'center', margin: 0 }}
+                  >
                     {entry.label}
                   </Tag>
-                  <div style={{ flex: 1, height: 20, background: themeToken.colorBgLayout, borderRadius: 4, overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      flex: 1,
+                      height: 20,
+                      background: themeToken.colorBgLayout,
+                      borderRadius: 4,
+                      overflow: 'hidden',
+                    }}
+                  >
                     <div
                       style={{
                         height: '100%',
                         width: `${(entry.count / maxCount) * 100}%`,
-                        background: LABEL_COLORS[entry.label] || themeToken.colorPrimary,
+                        background:
+                          LABEL_COLORS[entry.label] || themeToken.colorPrimary,
                         borderRadius: 4,
                         transition: 'width 0.3s',
                       }}
                     />
                   </div>
-                  <Typography.Text style={{ fontSize: 12, width: 40, textAlign: 'right' }}>
+                  <Typography.Text
+                    style={{ fontSize: 12, width: 40, textAlign: 'right' }}
+                  >
                     {entry.count}
                   </Typography.Text>
                 </div>

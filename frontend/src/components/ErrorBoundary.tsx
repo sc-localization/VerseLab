@@ -32,7 +32,10 @@ class ErrorBoundary extends Component<Props, State> {
             <Button key="retry" type="primary" onClick={this.handleReset}>
               Try Again
             </Button>,
-            <Button key="home" onClick={() => (window.location.href = '/dashboard')}>
+            <Button
+              key="home"
+              onClick={() => (window.location.href = '/dashboard')}
+            >
               Go to Dashboard
             </Button>,
           ]}

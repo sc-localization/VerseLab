@@ -17,9 +17,7 @@ interface Props {
 }
 
 function parseIniKey(key: string): string {
-  return key
-    .replace(/_/g, ' > ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
+  return key.replace(/_/g, ' > ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
@@ -32,7 +30,8 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
 
   const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
     queryKey: ['glossary', project.id],
-    queryFn: () => api.get(`/api/projects/${project.id}/glossary`).then((r) => r.data),
+    queryFn: () =>
+      api.get(`/api/projects/${project.id}/glossary`).then((r) => r.data),
     staleTime: 60_000,
   });
 
@@ -44,12 +43,16 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
         : '';
 
   // Translation memory - fuzzy search similar approved translations
-  const { data: tmMatches = [], isLoading: tmLoading } = useQuery<TranslationMemoryMatch[]>({
+  const { data: tmMatches = [], isLoading: tmLoading } = useQuery<
+    TranslationMemoryMatch[]
+  >({
     queryKey: ['translation-memory', project.id, sourceText.slice(0, 50)],
     queryFn: () =>
-      api.get(`/api/projects/${project.id}/translation-memory`, {
-        params: { query: sourceText.slice(0, 100), limit: 5 },
-      }).then((r) => r.data),
+      api
+        .get(`/api/projects/${project.id}/translation-memory`, {
+          params: { query: sourceText.slice(0, 100), limit: 5 },
+        })
+        .then((r) => r.data),
     enabled: !!sourceText && project.type === 'TRANSLATION',
     staleTime: 120_000,
   });
@@ -73,11 +76,21 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
       {/* INI Key */}
       {iniKey && (
         <>
-          <Typography.Text type="secondary" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          <Typography.Text
+            type="secondary"
+            style={{
+              fontSize: 11,
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+            }}
+          >
             Key
           </Typography.Text>
           <div style={{ marginBottom: 4 }}>
-            <Typography.Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>
+            <Typography.Text
+              code
+              style={{ fontSize: 12, wordBreak: 'break-all' }}
+            >
               {iniKey}
             </Typography.Text>
           </div>
@@ -89,7 +102,10 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
       )}
 
       {/* Glossary matches */}
-      <Typography.Text type="secondary" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <Typography.Text
+        type="secondary"
+        style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}
+      >
         Glossary
       </Typography.Text>
       <div style={{ marginTop: 8, marginBottom: 12 }}>
@@ -113,14 +129,25 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
               </Typography.Text>
               {Object.entries(term.translations).map(([lang, trans]) => (
                 <div key={lang}>
-                  <Tag style={{ fontSize: 10, padding: '0 4px', margin: '2px 4px 2px 0' }}>
+                  <Tag
+                    style={{
+                      fontSize: 10,
+                      padding: '0 4px',
+                      margin: '2px 4px 2px 0',
+                    }}
+                  >
                     {lang}
                   </Tag>
-                  <Typography.Text style={{ fontSize: 12 }}>{trans}</Typography.Text>
+                  <Typography.Text style={{ fontSize: 12 }}>
+                    {trans}
+                  </Typography.Text>
                 </div>
               ))}
               {term.notes && (
-                <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginTop: 2 }}>
+                <Typography.Text
+                  type="secondary"
+                  style={{ fontSize: 11, display: 'block', marginTop: 2 }}
+                >
                   {term.notes}
                 </Typography.Text>
               )}
@@ -133,7 +160,14 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
       {project.type === 'TRANSLATION' && (
         <>
           <Divider style={{ margin: '12px 0' }} />
-          <Typography.Text type="secondary" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          <Typography.Text
+            type="secondary"
+            style={{
+              fontSize: 11,
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+            }}
+          >
             Translation Memory
           </Typography.Text>
           <div style={{ marginTop: 8, marginBottom: 12 }}>
@@ -154,16 +188,33 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
                     background: themeToken.colorBgTextHover,
                   }}
                 >
-                  <Typography.Text type="secondary" style={{ fontSize: 11, display: 'block', marginBottom: 2 }}>
-                    {match.source.slice(0, 80)}{match.source.length > 80 ? '...' : ''}
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 11, display: 'block', marginBottom: 2 }}
+                  >
+                    {match.source.slice(0, 80)}
+                    {match.source.length > 80 ? '...' : ''}
                   </Typography.Text>
                   {Object.entries(match.result).map(([lang, text]) => (
                     <div key={lang}>
-                      <Tag style={{ fontSize: 10, padding: '0 4px', margin: '2px 4px 2px 0' }}>{lang}</Tag>
-                      <Typography.Text style={{ fontSize: 12 }}>{String(text)}</Typography.Text>
+                      <Tag
+                        style={{
+                          fontSize: 10,
+                          padding: '0 4px',
+                          margin: '2px 4px 2px 0',
+                        }}
+                      >
+                        {lang}
+                      </Tag>
+                      <Typography.Text style={{ fontSize: 12 }}>
+                        {String(text)}
+                      </Typography.Text>
                     </div>
                   ))}
-                  <Typography.Text type="secondary" style={{ fontSize: 10, display: 'block', marginTop: 2 }}>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ fontSize: 10, display: 'block', marginTop: 2 }}
+                  >
                     Match: {Math.round(match.score * 100)}%
                   </Typography.Text>
                 </div>
@@ -176,21 +227,35 @@ const ContextPanel: React.FC<Props> = ({ task, project, themeToken }) => {
       <Divider style={{ margin: '12px 0' }} />
 
       {/* Task metadata */}
-      <Typography.Text type="secondary" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+      <Typography.Text
+        type="secondary"
+        style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}
+      >
         Task Info
       </Typography.Text>
       <div style={{ marginTop: 8 }}>
         <div style={{ marginBottom: 4 }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>ID: </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            ID:{' '}
+          </Typography.Text>
           <Typography.Text style={{ fontSize: 12 }}>#{task.id}</Typography.Text>
         </div>
         <div style={{ marginBottom: 4 }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>Annotations: </Typography.Text>
-          <Typography.Text style={{ fontSize: 12 }}>{task.annotation_count}</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Annotations:{' '}
+          </Typography.Text>
+          <Typography.Text style={{ fontSize: 12 }}>
+            {task.annotation_count}
+          </Typography.Text>
         </div>
         <div>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>Final: </Typography.Text>
-          <Tag color={task.has_final ? 'success' : 'default'} style={{ fontSize: 11 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            Final:{' '}
+          </Typography.Text>
+          <Tag
+            color={task.has_final ? 'success' : 'default'}
+            style={{ fontSize: 11 }}
+          >
             {task.has_final ? 'Yes' : 'No'}
           </Tag>
         </div>

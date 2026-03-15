@@ -14,7 +14,9 @@ const TaskBrowser: React.FC = () => {
     queryKey: ['tasks', projectId, page],
     queryFn: () =>
       api
-        .get(`/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`)
+        .get(
+          `/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`
+        )
         .then((r) => r.data),
   });
 

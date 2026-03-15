@@ -11,7 +11,9 @@ const AuditLog: React.FC = () => {
   const { data, isLoading } = useQuery<AuditLogListResponse>({
     queryKey: ['audit-log', page],
     queryFn: () =>
-      api.get(`/api/audit-log?page=${page}&page_size=${pageSize}`).then((r) => r.data),
+      api
+        .get(`/api/audit-log?page=${page}&page_size=${pageSize}`)
+        .then((r) => r.data),
   });
 
   return (

@@ -3,7 +3,6 @@ import { observer } from 'mobx-react-lite';
 import { useParams } from 'react-router';
 import {
   Card,
-  Typography,
   Spin,
   Empty,
   Input,
@@ -24,6 +23,12 @@ import {
   MenuOutlined,
   InfoCircleOutlined,
 } from '@ant-design/icons';
+
+const STATUS_STYLES: Record<string, { color: string; bg: string }> = {
+  success: { color: '#52c41a', bg: '#f6ffed' },
+  processing: { color: '#1677ff', bg: '#e6f4ff' },
+  default: { color: '#8c8c8c', bg: '#fafafa' },
+};
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import TranslationEditor from '../components/editors/TranslationEditor';
 import NEREditor from '../components/editors/NEREditor';
@@ -52,7 +57,11 @@ const Workspace: React.FC = observer(() => {
   const [taskListOpen, setTaskListOpen] = useState(true);
   const [contextOpen, setContextOpen] = useState(true);
   const pageSize = 50;
-  const { users: presenceUsers, sendEditing, sendSubmitted } = usePresence(projectId);
+  const {
+    users: presenceUsers,
+    sendEditing,
+    sendSubmitted,
+  } = usePresence(projectId);
 
   // Responsive
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 1024);
@@ -73,12 +82,17 @@ const Workspace: React.FC = observer(() => {
   });
 
   // Fetch tasks
-  const { data: tasksData, isLoading: tasksLoading } = useQuery<TaskListResponse>({
-    queryKey: ['workspace-tasks', projectId, page],
-    queryFn: () =>
-      api.get(`/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`).then((r) => r.data),
-    enabled: !!projectId,
-  });
+  const { data: tasksData, isLoading: tasksLoading } =
+    useQuery<TaskListResponse>({
+      queryKey: ['workspace-tasks', projectId, page],
+      queryFn: () =>
+        api
+          .get(
+            `/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`
+          )
+          .then((r) => r.data),
+      enabled: !!projectId,
+    });
 
   const tasks = tasksData?.items || [];
   const totalTasks = tasksData?.total || 0;
@@ -89,13 +103,21 @@ const Workspace: React.FC = observer(() => {
     if (search) {
       const q = search.toLowerCase();
       result = result.filter((t) => {
-        const text = 'text' in t.data ? (t.data as { text: string }).text : 'source' in t.data ? (t.data as { source: string }).source : '';
+        const text =
+          'text' in t.data
+            ? (t.data as { text: string }).text
+            : 'source' in t.data
+              ? (t.data as { source: string }).source
+              : '';
         return text.toLowerCase().includes(q) || String(t.id).includes(q);
       });
     }
-    if (statusFilter === 'pending') result = result.filter((t) => t.annotation_count === 0);
-    else if (statusFilter === 'in_progress') result = result.filter((t) => t.annotation_count > 0 && !t.has_final);
-    else if (statusFilter === 'final') result = result.filter((t) => t.has_final);
+    if (statusFilter === 'pending')
+      result = result.filter((t) => t.annotation_count === 0);
+    else if (statusFilter === 'in_progress')
+      result = result.filter((t) => t.annotation_count > 0 && !t.has_final);
+    else if (statusFilter === 'final')
+      result = result.filter((t) => t.has_final);
     return result;
   }, [tasks, search, statusFilter]);
 
@@ -118,12 +140,15 @@ const Workspace: React.FC = observer(() => {
 
   // Stats
   const completedCount = tasks.filter((t) => t.has_final).length;
-  const progressPercent = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
+  const progressPercent =
+    totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
 
   const handleSubmit = async (result: unknown) => {
     if (!selectedTask) return;
     await api.post(`/api/tasks/${selectedTask.id}/annotations`, { result });
-    await api.post(`/api/annotations/${selectedTask.id}/submit`).catch(() => {});
+    await api
+      .post(`/api/annotations/${selectedTask.id}/submit`)
+      .catch(() => {});
     sendSubmitted(selectedTask.id);
     queryClient.invalidateQueries({ queryKey: ['workspace-tasks', projectId] });
     // Move to next task
@@ -148,7 +173,11 @@ const Workspace: React.FC = observer(() => {
   // Keyboard navigation
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      )
+        return;
       if (e.key === 'ArrowUp' || (e.key === 'k' && !e.ctrlKey)) {
         e.preventDefault();
         handlePrev();
@@ -163,7 +192,8 @@ const Workspace: React.FC = observer(() => {
 
   const getTaskStatus = (t: TaskListItem) => {
     if (t.has_final) return { color: 'success' as const, text: 'Approved' };
-    if (t.annotation_count > 0) return { color: 'processing' as const, text: 'In Progress' };
+    if (t.annotation_count > 0)
+      return { color: 'processing' as const, text: 'In Progress' };
     return { color: 'default' as const, text: 'Pending' };
   };
 
@@ -174,11 +204,7 @@ const Workspace: React.FC = observer(() => {
   };
 
   if (!project) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', paddingTop: 64 }}>
-        <Spin size="large" />
-      </div>
-    );
+    return <div style={{ padding: 64, textAlign: 'center' }}>Loading...</div>;
   }
 
   // --- Task List Panel ---
@@ -190,7 +216,9 @@ const Workspace: React.FC = observer(() => {
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        borderRight: isNarrow ? undefined : `1px solid ${themeToken.colorBorderSecondary}`,
+        borderRight: isNarrow
+          ? undefined
+          : `1px solid ${themeToken.colorBorderSecondary}`,
         background: themeToken.colorBgContainer,
       }}
     >
@@ -201,13 +229,19 @@ const Workspace: React.FC = observer(() => {
           borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-          <Typography.Text strong style={{ fontSize: 13 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginBottom: 8,
+          }}
+        >
+          <span style={{ fontSize: 13, fontWeight: 600 }}>
             {completedCount} / {totalTasks}
-          </Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          </span>
+          <span style={{ fontSize: 13, color: themeToken.colorTextSecondary }}>
             {progressPercent}%
-          </Typography.Text>
+          </span>
         </div>
         <div
           style={{
@@ -255,7 +289,11 @@ const Workspace: React.FC = observer(() => {
       </div>
 
       {/* Task list */}
-      <div role="listbox" aria-label="Task list" style={{ flex: 1, overflow: 'auto' }}>
+      <div
+        role="listbox"
+        aria-label="Task list"
+        style={{ flex: 1, overflow: 'auto' }}
+      >
         {tasksLoading ? (
           <div style={{ padding: 24, textAlign: 'center' }}>
             <Spin />
@@ -276,35 +314,83 @@ const Workspace: React.FC = observer(() => {
                 role="option"
                 aria-selected={task.id === selectedTaskId}
                 tabIndex={0}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTaskId(task.id); } }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedTaskId(task.id);
+                  }
+                }}
                 onClick={() => setSelectedTaskId(task.id)}
                 style={{
                   padding: '10px 16px',
                   cursor: 'pointer',
                   borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
-                  background: isSelected ? themeToken.colorBgTextHover : 'transparent',
-                  borderLeft: isSelected ? `3px solid ${themeToken.colorPrimary}` : '3px solid transparent',
+                  background: isSelected
+                    ? themeToken.colorBgTextHover
+                    : 'transparent',
+                  borderLeft: isSelected
+                    ? `3px solid ${themeToken.colorPrimary}`
+                    : '3px solid transparent',
                   transition: 'all 0.15s',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = themeToken.colorBgTextHover;
+                  if (!isSelected)
+                    e.currentTarget.style.background =
+                      themeToken.colorBgTextHover;
                 }}
                 onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = 'transparent';
+                  if (!isSelected)
+                    e.currentTarget.style.background = 'transparent';
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <Typography.Text style={{ fontSize: 12, color: themeToken.colorTextSecondary }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: 4,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 12,
+                      color: themeToken.colorTextSecondary,
+                    }}
+                  >
                     #{task.id}
-                  </Typography.Text>
-                  <Badge status={status.color} text={<span style={{ fontSize: 11 }}>{status.text}</span>} />
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      color: STATUS_STYLES[status.color]?.color,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        backgroundColor: STATUS_STYLES[status.color]?.color,
+                        display: 'inline-block',
+                      }}
+                    />
+                    {status.text}
+                  </span>
                 </div>
-                <Typography.Text
-                  ellipsis
-                  style={{ fontSize: 13, display: 'block', lineHeight: 1.4 }}
+                <div
+                  style={{
+                    fontSize: 13,
+                    lineHeight: 1.4,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
                 >
                   {getTaskPreview(task)}
-                </Typography.Text>
+                </div>
               </div>
             );
           })
@@ -313,7 +399,13 @@ const Workspace: React.FC = observer(() => {
 
       {/* Pagination */}
       {totalTasks > pageSize && (
-        <div style={{ padding: '8px 12px', borderTop: `1px solid ${themeToken.colorBorderSecondary}`, textAlign: 'center' }}>
+        <div
+          style={{
+            padding: '8px 12px',
+            borderTop: `1px solid ${themeToken.colorBorderSecondary}`,
+            textAlign: 'center',
+          }}
+        >
           <Pagination
             simple
             current={page}
@@ -329,7 +421,9 @@ const Workspace: React.FC = observer(() => {
 
   // --- Editor Panel ---
   const editorPanel = (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <div
+      style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}
+    >
       {/* Editor toolbar */}
       <div
         style={{
@@ -350,25 +444,53 @@ const Workspace: React.FC = observer(() => {
               onClick={() => setTaskListOpen(true)}
             />
           )}
-          <Typography.Text strong>{project.name}</Typography.Text>
-          <Tag color={project.type === 'NER' ? 'magenta' : 'blue'}>{project.type}</Tag>
+          <span style={{ fontWeight: 600 }}>{project.name}</span>
+          <Tag color={project.type === 'NER' ? 'magenta' : 'blue'}>
+            {project.type}
+          </Tag>
           {presenceUsers.length > 0 && (
-            <Tooltip title={presenceUsers.map((u) => `${u.name}${u.task_id ? ` (#${u.task_id})` : ''}`).join(', ')}>
-              <Badge count={presenceUsers.length} size="small" style={{ backgroundColor: themeToken.colorSuccess }}>
-                <Typography.Text type="secondary" style={{ fontSize: 11, padding: '0 4px' }}>online</Typography.Text>
+            <Tooltip
+              title={presenceUsers
+                .map((u) => `${u.name}${u.task_id ? ` (#${u.task_id})` : ''}`)
+                .join(', ')}
+            >
+              <Badge
+                count={presenceUsers.length}
+                size="small"
+                style={{ backgroundColor: themeToken.colorSuccess }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    padding: '0 4px',
+                    color: themeToken.colorTextSecondary,
+                  }}
+                >
+                  online
+                </span>
               </Badge>
             </Tooltip>
           )}
         </Space>
         <Space>
           <Tooltip title="Previous (↑)">
-            <Button type="text" icon={<LeftOutlined />} size="small" onClick={handlePrev} />
+            <Button
+              type="text"
+              icon={<LeftOutlined />}
+              size="small"
+              onClick={handlePrev}
+            />
           </Tooltip>
-          <Typography.Text style={{ fontSize: 12 }}>
+          <span style={{ fontSize: 12 }}>
             {selectedTask ? `#${selectedTask.id}` : '--'}
-          </Typography.Text>
+          </span>
           <Tooltip title="Next (↓)">
-            <Button type="text" icon={<RightOutlined />} size="small" onClick={handleNext} />
+            <Button
+              type="text"
+              icon={<RightOutlined />}
+              size="small"
+              onClick={handleNext}
+            />
           </Tooltip>
           {!isNarrow && (
             <Tooltip title="Context panel">
@@ -384,7 +506,15 @@ const Workspace: React.FC = observer(() => {
       </div>
 
       {/* Editor content */}
-      <div style={{ flex: 1, overflow: 'auto', padding: 0, display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          flex: 1,
+          overflow: 'auto',
+          padding: 0,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <div style={{ flex: 1, overflow: 'auto' }}>
           {!selectedTask ? (
             <Card style={{ margin: 16 }}>
@@ -392,13 +522,21 @@ const Workspace: React.FC = observer(() => {
             </Card>
           ) : project.type === 'TRANSLATION' ? (
             <TranslationEditor
-              task={{ id: selectedTask.id, data: selectedTask.data, project_id: selectedTask.project_id }}
+              task={{
+                id: selectedTask.id,
+                data: selectedTask.data,
+                project_id: selectedTask.project_id,
+              }}
               config={project.config}
               onSubmit={handleSubmit}
             />
           ) : (
             <NEREditor
-              task={{ id: selectedTask.id, data: selectedTask.data, project_id: selectedTask.project_id }}
+              task={{
+                id: selectedTask.id,
+                data: selectedTask.data,
+                project_id: selectedTask.project_id,
+              }}
               config={project.config}
               onSubmit={handleSubmit}
             />
@@ -419,7 +557,13 @@ const Workspace: React.FC = observer(() => {
   // --- Narrow layout: use drawer for task list ---
   if (isNarrow) {
     return (
-      <div style={{ height: 'calc(100vh - 56px)', display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          height: 'calc(100vh - 56px)',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         <Drawer
           placement="left"
           open={taskListOpen}
@@ -435,6 +579,7 @@ const Workspace: React.FC = observer(() => {
   }
 
   // --- Desktop layout: 3 columns ---
+  // DEBUG: only task list panel
   return (
     <div style={{ height: 'calc(100vh - 56px)', display: 'flex' }}>
       {taskListOpen && taskListPanel}

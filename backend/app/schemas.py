@@ -50,6 +50,7 @@ class ProjectResponse(BaseModel):
     id: int
     name: str
     type: str
+    config: Optional[dict] = None
     created_by: int
     created_at: datetime
 
