@@ -178,7 +178,7 @@ const ProjectSettings: React.FC = observer(() => {
 
   const fetchUsers = async () => {
     try {
-      const res = await api.get('/users/');
+      const res = await api.get('/users');
       setAllUsers(res.data);
     } catch {
       /* only admins */

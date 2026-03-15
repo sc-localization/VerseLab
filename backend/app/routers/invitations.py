@@ -1,9 +1,10 @@
 import uuid
 from datetime import datetime, timedelta
+from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from .. import schemas, models, database, security
 from ..permissions import AdminRequired
@@ -46,13 +47,50 @@ async def create_invitation(
 
 @router.get("/invitations", response_model=list[schemas.InvitationResponse])
 async def list_invitations(
+    status: Optional[str] = Query(None, regex="^(pending|expired|used)$"),
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
-    result = await db.execute(
-        select(models.Invitation).order_by(models.Invitation.created_at.desc())
-    )
+    query = select(models.Invitation)
+
+    if status == "pending":
+        query = query.where(
+            models.Invitation.used_by.is_(None),
+            models.Invitation.expires_at > func.now(),
+        )
+    elif status == "expired":
+        query = query.where(
+            models.Invitation.used_by.is_(None),
+            models.Invitation.expires_at <= func.now(),
+        )
+    elif status == "used":
+        query = query.where(models.Invitation.used_by.isnot(None))
+
+    result = await db.execute(query.order_by(models.Invitation.created_at.desc()))
     return result.scalars().all()
+
+
+@router.post("/invitations/{invitation_id}/regenerate", response_model=schemas.InvitationResponse)
+async def regenerate_invitation(
+    invitation_id: int,
+    user: models.User = Depends(AdminRequired()),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Regenerate an expired/pending invitation with a new token and expiry."""
+    result = await db.execute(
+        select(models.Invitation).where(models.Invitation.id == invitation_id)
+    )
+    invitation = result.scalar_one_or_none()
+    if not invitation:
+        raise HTTPException(404, "Invitation not found")
+    if invitation.used_by is not None:
+        raise HTTPException(400, "Cannot regenerate a used invitation")
+
+    invitation.token = str(uuid.uuid4())
+    invitation.expires_at = datetime.utcnow() + timedelta(days=7)
+    await db.commit()
+    await db.refresh(invitation)
+    return invitation
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204)

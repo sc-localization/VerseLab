@@ -8,7 +8,7 @@ import type { UserListItem } from '../../types/api';
 const MembersManagement: React.FC = observer(() => {
   const { data: users = [], isLoading } = useQuery<UserListItem[]>({
     queryKey: ['users'],
-    queryFn: () => api.get('/users/').then((r) => r.data),
+    queryFn: () => api.get('/users').then((r) => r.data),
   });
 
   if (isLoading) return <Skeleton active />;
