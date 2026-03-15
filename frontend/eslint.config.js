@@ -9,9 +9,15 @@ import prettier from 'eslint-plugin-prettier';
 import pluginMobx from 'eslint-plugin-mobx';
 
 export default [
+  // Глобальные ignores
+  {
+    ignores: ['node_modules/**', 'dist/**', 'build/**'],
+  },
+
   // 1. Базовые правила JS
   {
     ...js.configs.recommended,
+    files: ['**/*.{js,jsx,ts,tsx}'],
   },
 
   // 2. TypeScript
@@ -52,10 +58,14 @@ export default [
   },
 
   // 4. MobX
-  pluginMobx.flatConfigs.recommended,
+  {
+    ...pluginMobx.flatConfigs.recommended,
+    files: ['**/*.{js,jsx,ts,tsx}'],
+  },
 
   // 5. Среда выполнения - браузер + ES2020
   {
+    files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -68,6 +78,7 @@ export default [
 
   // 6. Prettier
   {
+    files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: { prettier },
     rules: {
       'prettier/prettier': 'error',
