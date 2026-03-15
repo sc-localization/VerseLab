@@ -27,12 +27,11 @@ const InvitationsManagement: React.FC = observer(() => {
 
   const { data: invitations = [], isLoading } = useQuery<Invitation[]>({
     queryKey: ['invitations'],
-    queryFn: () => api.get('/api/invitations').then((r) => r.data),
+    queryFn: () => api.get('/invitations').then((r) => r.data),
   });
 
   const createInvitation = useMutation({
-    mutationFn: (values: { email: string }) =>
-      api.post('/api/invitations', values),
+    mutationFn: (values: { email: string }) => api.post('/invitations', values),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setModalOpen(false);

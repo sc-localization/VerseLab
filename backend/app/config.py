@@ -1,3 +1,4 @@
+import json
 import re
 import secrets
 
@@ -21,15 +22,21 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # CORS
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:5174",
-    ]
+    # CORS — empty by default (Vite proxy / nginx handle same-origin in dev/prod).
+    # Set CORS_ORIGINS env var as comma-separated or JSON array for external access.
+    CORS_ORIGINS: list[str] = []
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: str | list[str]) -> list[str]:
+        if isinstance(v, list):
+            return v
+        if not v or not v.strip():
+            return []
+        v = v.strip()
+        if v.startswith("["):
+            return json.loads(v)
+        return [origin.strip() for origin in v.split(",") if origin.strip()]
 
     # Rate limiting
     RATE_LIMIT_DEFAULT: str = "60/minute"

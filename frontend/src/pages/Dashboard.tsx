@@ -55,7 +55,7 @@ const Dashboard: React.FC = observer(() => {
 
   const { data: overview } = useQuery<OverviewStats>({
     queryKey: ['overview-stats'],
-    queryFn: () => api.get('/api/overview-stats').then((r) => r.data),
+    queryFn: () => api.get('/overview-stats').then((r) => r.data),
   });
 
   // Fetch stats for each project for progress bars

@@ -71,7 +71,7 @@ const AppLayout: React.FC = observer(() => {
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('/api/notifications?page_size=10');
+      const res = await api.get('/notifications?page_size=10');
       setNotifications(res.data.items);
       setUnreadCount(res.data.unread_count);
     } catch {
@@ -81,7 +81,7 @@ const AppLayout: React.FC = observer(() => {
 
   const markAllRead = async () => {
     try {
-      await api.patch('/api/notifications/read-all');
+      await api.patch('/notifications/read-all');
       setUnreadCount(0);
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch {
