@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
 import router from './routes';
 import { observer } from 'mobx-react-lite';
@@ -15,19 +15,7 @@ const queryClient = new QueryClient({
 });
 
 const App: React.FC = observer(function App() {
-  const [systemDark, setSystemDark] = useState(
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
-
-  const isDark =
-    themeStore.mode === 'dark' || (themeStore.mode === 'auto' && systemDark);
+  const isDark = themeStore.mode === 'dark';
 
   useEffect(() => {
     document.body.style.backgroundColor = isDark

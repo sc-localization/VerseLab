@@ -188,6 +188,45 @@ async def add_project_member(
     )
 
 
+@router.patch("/{project_id}/members/{user_id}", response_model=schemas.ProjectMemberResponse)
+async def update_project_member(
+    project_id: int,
+    user_id: int,
+    data: schemas.ProjectMemberUpdate,
+    background_tasks: BackgroundTasks,
+    user: models.User = Depends(
+        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
+    ),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Update a project member's role."""
+    result = await db.execute(
+        select(models.ProjectMember).where(
+            models.ProjectMember.user_id == user_id,
+            models.ProjectMember.project_id == project_id,
+        )
+    )
+    pm = result.scalar_one_or_none()
+    if not pm:
+        raise HTTPException(404, "Project member not found")
+    old_role = pm.role
+    pm.role = data.role
+    await db.commit()
+
+    target_user = await db.get(models.User, user_id)
+    background_tasks.add_task(
+        log_audit, user.id, "update_member_role", "project", project_id,
+        {"target_user_id": user_id, "target_email": target_user.email if target_user else None, "old_role": old_role, "new_role": data.role.value},
+    )
+
+    return schemas.ProjectMemberResponse(
+        user_id=pm.user_id,
+        email=target_user.email if target_user else "",
+        full_name=target_user.full_name if target_user else None,
+        role=pm.role,
+    )
+
+
 @router.delete("/{project_id}/members/{user_id}", status_code=204)
 async def remove_project_member(
     project_id: int,

@@ -16,6 +16,7 @@ import {
   Tag,
   Breadcrumb,
   Tooltip,
+  Switch,
   theme,
 } from 'antd';
 import {
@@ -27,8 +28,8 @@ import {
   AuditOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
-  BulbOutlined,
-  BulbFilled,
+  SunOutlined,
+  MoonOutlined,
   AppstoreOutlined,
   BarChartOutlined,
   SettingOutlined,
@@ -94,7 +95,7 @@ const AppLayout: React.FC = observer(() => {
     navigate('/auth');
   };
 
-  const isDark = themeStore.resolvedMode === 'dark';
+  const isDark = themeStore.mode === 'dark';
 
   const menuItems = [
     {
@@ -343,16 +344,12 @@ const AppLayout: React.FC = observer(() => {
           <Breadcrumb items={breadcrumbItems} style={{ fontSize: 13 }} />
 
           <Space size={12}>
-            <Tooltip title={`Theme: ${themeStore.mode}`}>
-              <Button
-                type="text"
-                shape="circle"
-                icon={isDark ? <BulbFilled /> : <BulbOutlined />}
-                onClick={() => {
-                  const modes = ['light', 'dark', 'auto'] as const;
-                  const idx = modes.indexOf(themeStore.mode);
-                  themeStore.setMode(modes[(idx + 1) % 3]);
-                }}
+            <Tooltip title={isDark ? 'Dark mode' : 'Light mode'}>
+              <Switch
+                checked={isDark}
+                onChange={() => themeStore.toggle()}
+                checkedChildren={<MoonOutlined />}
+                unCheckedChildren={<SunOutlined />}
               />
             </Tooltip>
 

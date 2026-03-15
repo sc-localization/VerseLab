@@ -152,6 +152,10 @@ class ProjectMemberAdd(BaseModel):
     role: RoleProject = RoleProject.MEMBER
 
 
+class ProjectMemberUpdate(BaseModel):
+    role: RoleProject
+
+
 class ProjectMemberResponse(BaseModel):
     user_id: int
     email: str

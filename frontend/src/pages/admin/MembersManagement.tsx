@@ -76,6 +76,22 @@ const MembersManagement: React.FC = observer(() => {
     onError: () => message.error('Failed to remove user from project'),
   });
 
+  const updateRole = useMutation({
+    mutationFn: (vars: {
+      projectId: number;
+      userId: number;
+      role: RoleProject;
+    }) =>
+      api.patch(`/projects/${vars.projectId}/members/${vars.userId}`, {
+        role: vars.role,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      message.success('Role updated');
+    },
+    onError: () => message.error('Failed to update role'),
+  });
+
   const toggleActive = useMutation({
     mutationFn: (userId: number) => api.patch(`/users/${userId}/toggle-active`),
     onSuccess: () => {
@@ -127,9 +143,23 @@ const MembersManagement: React.FC = observer(() => {
           {
             title: 'Role',
             dataIndex: 'role',
-            width: 120,
-            render: (v: string) => (
-              <Tag color={v === 'MANAGER' ? 'blue' : 'default'}>{v}</Tag>
+            width: 140,
+            render: (_: unknown, pa: UserProjectAssignment) => (
+              <Select
+                size="small"
+                value={pa.role}
+                onChange={(value: RoleProject) =>
+                  updateRole.mutate({
+                    projectId: pa.project_id,
+                    userId: record.id,
+                    role: value,
+                  })
+                }
+                style={{ width: 120 }}
+              >
+                <Select.Option value="MANAGER">Manager</Select.Option>
+                <Select.Option value="MEMBER">Member</Select.Option>
+              </Select>
             ),
           },
           {

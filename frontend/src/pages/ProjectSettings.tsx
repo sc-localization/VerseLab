@@ -208,6 +208,15 @@ const ProjectSettings: React.FC = observer(() => {
     }
   };
 
+  const handleChangeRole = async (userId: number, role: RoleProject) => {
+    try {
+      await api.patch(`/projects/${projectId}/members/${userId}`, { role });
+      fetchMembers();
+    } catch {
+      message.error('Failed to update role');
+    }
+  };
+
   const handleDeleteProject = () => {
     modal.confirm({
       title: 'Delete project?',
@@ -682,10 +691,18 @@ const ProjectSettings: React.FC = observer(() => {
               {
                 title: 'Role',
                 dataIndex: 'role',
-                render: (role: string) => (
-                  <Tag color={role === 'MANAGER' ? 'blue' : 'default'}>
-                    {role}
-                  </Tag>
+                render: (_: unknown, record: ProjectMember) => (
+                  <Select
+                    size="small"
+                    value={record.role}
+                    onChange={(value: RoleProject) =>
+                      handleChangeRole(record.user_id, value)
+                    }
+                    style={{ width: 120 }}
+                  >
+                    <Select.Option value="MANAGER">Manager</Select.Option>
+                    <Select.Option value="MEMBER">Member</Select.Option>
+                  </Select>
                 ),
               },
               {

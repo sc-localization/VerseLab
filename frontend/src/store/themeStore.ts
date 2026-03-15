@@ -1,9 +1,9 @@
 import { makeAutoObservable } from 'mobx';
 
-export type ThemeMode = 'light' | 'dark' | 'auto';
+export type ThemeMode = 'light' | 'dark';
 
 class ThemeStore {
-  mode: ThemeMode = (localStorage.getItem('themeMode') as ThemeMode) || 'auto';
+  mode: ThemeMode = (localStorage.getItem('themeMode') as ThemeMode) || 'dark';
 
   constructor() {
     makeAutoObservable(this);
@@ -14,13 +14,8 @@ class ThemeStore {
     localStorage.setItem('themeMode', mode);
   }
 
-  get resolvedMode(): 'light' | 'dark' {
-    if (this.mode === 'auto') {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches
-        ? 'dark'
-        : 'light';
-    }
-    return this.mode;
+  toggle() {
+    this.setMode(this.mode === 'dark' ? 'light' : 'dark');
   }
 }
 
