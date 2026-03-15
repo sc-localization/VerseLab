@@ -44,7 +44,7 @@ const TranslationEditor: React.FC<Props> = observer(
     const { data: existingAnnotations = [] } = useQuery<TaskAnnotation[]>({
       queryKey: ['task-annotations', task.id],
       queryFn: () =>
-        api.get(`/api/tasks/${task.id}/annotations`).then((r) => r.data),
+        api.get(`/tasks/${task.id}/annotations`).then((r) => r.data),
       enabled: !!task.id,
     });
 
@@ -58,9 +58,7 @@ const TranslationEditor: React.FC<Props> = observer(
     const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
       queryKey: ['glossary', task.project_id],
       queryFn: () =>
-        api
-          .get(`/api/projects/${task.project_id}/glossary`)
-          .then((r) => r.data),
+        api.get(`/projects/${task.project_id}/glossary`).then((r) => r.data),
       staleTime: 60_000,
     });
 

@@ -47,7 +47,7 @@ async def update_me(
     )
 
 
-@router.get("/", response_model=list[schemas.UserListItem])
+@router.get("", response_model=list[schemas.UserListItem])
 async def list_users(
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),

@@ -35,6 +35,7 @@ app = FastAPI(
     description="Backend for VerseLab",
     version="0.3.0",
     lifespan=lifespan,
+    redirect_slashes=False,
 )
 
 app.state.limiter = limiter

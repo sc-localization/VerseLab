@@ -67,7 +67,7 @@ const ProjectReview: React.FC = observer(() => {
     try {
       const params = statusFilter ? `?status=${statusFilter}` : '';
       const res = await api.get<AnnotationListResponse>(
-        `/api/projects/${projectId}/annotations${params}`
+        `/projects/${projectId}/annotations${params}`
       );
       setAnnotations(res.data.items);
       setAnnotationsTotal(res.data.total);
@@ -88,7 +88,7 @@ const ProjectReview: React.FC = observer(() => {
     reviewNote?: string
   ) => {
     try {
-      await api.post(`/api/annotations/${annotationId}/review`, {
+      await api.post(`/annotations/${annotationId}/review`, {
         status,
         review_note: reviewNote || null,
       });

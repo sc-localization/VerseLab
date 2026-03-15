@@ -31,7 +31,7 @@ const ProjectGlossary: React.FC = observer(() => {
   const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
     queryKey: ['glossary', projectId],
     queryFn: () =>
-      api.get(`/api/projects/${projectId}/glossary`).then((r) => r.data),
+      api.get(`/projects/${projectId}/glossary`).then((r) => r.data),
     enabled: !!projectId,
   });
 
@@ -49,15 +49,12 @@ const ProjectGlossary: React.FC = observer(() => {
 
     try {
       if (editingTerm) {
-        await api.patch(
-          `/api/projects/${projectId}/glossary/${editingTerm.id}`,
-          {
-            translations: translationsMap,
-            notes: values.notes || null,
-          }
-        );
+        await api.patch(`/projects/${projectId}/glossary/${editingTerm.id}`, {
+          translations: translationsMap,
+          notes: values.notes || null,
+        });
       } else {
-        await api.post(`/api/projects/${projectId}/glossary`, {
+        await api.post(`/projects/${projectId}/glossary`, {
           source_term: values.source_term,
           translations: translationsMap,
           notes: values.notes || null,
@@ -74,7 +71,7 @@ const ProjectGlossary: React.FC = observer(() => {
 
   const handleDeleteGlossaryTerm = async (termId: number) => {
     try {
-      await api.delete(`/api/projects/${projectId}/glossary/${termId}`);
+      await api.delete(`/projects/${projectId}/glossary/${termId}`);
       queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
     } catch {
       message.error('Failed to delete term');

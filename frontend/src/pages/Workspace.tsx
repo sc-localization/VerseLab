@@ -145,10 +145,8 @@ const Workspace: React.FC = observer(() => {
 
   const handleSubmit = async (result: unknown) => {
     if (!selectedTask) return;
-    await api.post(`/api/tasks/${selectedTask.id}/annotations`, { result });
-    await api
-      .post(`/api/annotations/${selectedTask.id}/submit`)
-      .catch(() => {});
+    await api.post(`/tasks/${selectedTask.id}/annotations`, { result });
+    await api.post(`/annotations/${selectedTask.id}/submit`).catch(() => {});
     sendSubmitted(selectedTask.id);
     queryClient.invalidateQueries({ queryKey: ['workspace-tasks', projectId] });
     // Move to next task

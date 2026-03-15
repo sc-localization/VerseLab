@@ -66,7 +66,7 @@ const Dashboard: React.FC = observer(() => {
       await Promise.all(
         projects.map(async (p) => {
           try {
-            const res = await api.get(`/api/projects/${p.id}/stats`);
+            const res = await api.get(`/projects/${p.id}/stats`);
             stats[p.id] = res.data;
           } catch {
             // ignore

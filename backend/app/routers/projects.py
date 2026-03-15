@@ -14,7 +14,7 @@ router = APIRouter()
 # --- CRUD ---
 
 
-@router.get("/", response_model=list[schemas.ProjectResponse])
+@router.get("", response_model=list[schemas.ProjectResponse])
 async def list_projects(
     user: models.User = Depends(security.get_current_user),
     db: AsyncSession = Depends(database.get_db),
@@ -33,7 +33,7 @@ async def list_projects(
     return result.scalars().all()
 
 
-@router.post("/", response_model=schemas.ProjectResponse, status_code=201)
+@router.post("", response_model=schemas.ProjectResponse, status_code=201)
 async def create_project(
     data: schemas.ProjectCreate,
     user: models.User = Depends(AdminRequired()),

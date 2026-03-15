@@ -54,19 +54,18 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
 
   const { data: annotations = [], isLoading } = useQuery<TaskAnnotation[]>({
     queryKey: ['task-annotations', taskId],
-    queryFn: () =>
-      api.get(`/api/tasks/${taskId}/annotations`).then((r) => r.data),
+    queryFn: () => api.get(`/tasks/${taskId}/annotations`).then((r) => r.data),
     enabled: !!taskId,
   });
 
   const handleVote = async (annotationId: number, value: 1 | -1) => {
-    await api.post(`/api/annotations/${annotationId}/vote`, { value });
+    await api.post(`/annotations/${annotationId}/vote`, { value });
     queryClient.invalidateQueries({ queryKey: ['task-annotations', taskId] });
   };
 
   const handleComment = async (annotationId: number) => {
     if (!commentText.trim()) return;
-    await api.post(`/api/annotations/${annotationId}/comments`, {
+    await api.post(`/annotations/${annotationId}/comments`, {
       text: commentText,
     });
     setCommentText('');

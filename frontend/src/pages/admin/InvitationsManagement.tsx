@@ -42,7 +42,7 @@ const InvitationsManagement: React.FC = observer(() => {
   });
 
   const deleteInvitation = useMutation({
-    mutationFn: (id: number) => api.delete(`/api/invitations/${id}`),
+    mutationFn: (id: number) => api.delete(`/invitations/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['invitations'] });
       message.success('Invitation deleted');

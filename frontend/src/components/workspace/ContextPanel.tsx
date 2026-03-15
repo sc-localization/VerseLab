@@ -34,7 +34,7 @@ const ContextPanel: React.FC<Props> = observer(
     const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
       queryKey: ['glossary', project.id],
       queryFn: () =>
-        api.get(`/api/projects/${project.id}/glossary`).then((r) => r.data),
+        api.get(`/projects/${project.id}/glossary`).then((r) => r.data),
       staleTime: 60_000,
     });
 
@@ -52,7 +52,7 @@ const ContextPanel: React.FC<Props> = observer(
       queryKey: ['translation-memory', project.id, sourceText.slice(0, 50)],
       queryFn: () =>
         api
-          .get(`/api/projects/${project.id}/translation-memory`, {
+          .get(`/projects/${project.id}/translation-memory`, {
             params: { query: sourceText.slice(0, 100), limit: 5 },
           })
           .then((r) => r.data),

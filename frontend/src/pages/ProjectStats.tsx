@@ -63,26 +63,25 @@ const ProjectStats: React.FC = observer(() => {
 
   const { data: stats, isLoading } = useQuery<ProjectStatsType>({
     queryKey: ['project-stats', projectId],
-    queryFn: () =>
-      api.get(`/api/projects/${projectId}/stats`).then((r) => r.data),
+    queryFn: () => api.get(`/projects/${projectId}/stats`).then((r) => r.data),
   });
 
   const { data: annotatorStats = [] } = useQuery<AnnotatorStats[]>({
     queryKey: ['annotator-stats', projectId],
     queryFn: () =>
-      api.get(`/api/projects/${projectId}/annotator-stats`).then((r) => r.data),
+      api.get(`/projects/${projectId}/annotator-stats`).then((r) => r.data),
   });
 
   const { data: timeline = [] } = useQuery<TimelineEntry[]>({
     queryKey: ['stats-timeline', projectId],
     queryFn: () =>
-      api.get(`/api/projects/${projectId}/stats/timeline`).then((r) => r.data),
+      api.get(`/projects/${projectId}/stats/timeline`).then((r) => r.data),
   });
 
   const { data: labelStats = [] } = useQuery<LabelEntry[]>({
     queryKey: ['stats-labels', projectId],
     queryFn: () =>
-      api.get(`/api/projects/${projectId}/stats/labels`).then((r) => r.data),
+      api.get(`/projects/${projectId}/stats/labels`).then((r) => r.data),
   });
 
   if (isLoading) {
