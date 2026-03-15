@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,7 +36,7 @@ async def create_invitation(
     invitation = models.Invitation(
         email=data.email,
         token=str(uuid.uuid4()),
-        expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+        expires_at=datetime.utcnow() + timedelta(days=7),
     )
     db.add(invitation)
     await db.commit()
