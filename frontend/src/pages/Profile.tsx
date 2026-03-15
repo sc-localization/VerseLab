@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Typography, Card, Form, Input, Button, message, Divider } from 'antd';
+import {
+  Typography,
+  Card,
+  Form,
+  Input,
+  Button,
+  message,
+  Divider,
+  Alert,
+} from 'antd';
 import { authStore } from '../store/authStore';
 import api from '../api/client';
 
@@ -8,6 +17,8 @@ const Profile: React.FC = observer(() => {
   const user = authStore.user;
   const [savingName, setSavingName] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+  const [passwordForm] = Form.useForm();
 
   const handleSaveName = async (values: { full_name: string }) => {
     setSavingName(true);
@@ -33,7 +44,9 @@ const Profile: React.FC = observer(() => {
     setSavingPassword(true);
     try {
       await api.patch('/users/me', { password: values.password });
-      message.success('Password changed');
+      passwordForm.resetFields();
+      setPasswordChanged(true);
+      setTimeout(() => setPasswordChanged(false), 5000);
     } catch {
       message.error('Failed to change password');
     } finally {
@@ -69,7 +82,21 @@ const Profile: React.FC = observer(() => {
 
       <Card>
         <Typography.Title level={5}>Change Password</Typography.Title>
-        <Form layout="vertical" onFinish={handleChangePassword}>
+        {passwordChanged && (
+          <Alert
+            type="success"
+            message="Password changed successfully"
+            showIcon
+            closable
+            onClose={() => setPasswordChanged(false)}
+            style={{ marginBottom: 16 }}
+          />
+        )}
+        <Form
+          form={passwordForm}
+          layout="vertical"
+          onFinish={handleChangePassword}
+        >
           <Form.Item
             name="password"
             label="New Password"

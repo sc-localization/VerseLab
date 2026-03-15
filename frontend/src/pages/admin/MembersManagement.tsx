@@ -1,17 +1,163 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Typography, Tag, Skeleton, Table } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import {
+  Typography,
+  Tag,
+  Skeleton,
+  Table,
+  Button,
+  Modal,
+  Form,
+  Select,
+  message,
+  Space,
+  Input,
+  Switch,
+  Tooltip,
+  Popconfirm,
+} from 'antd';
+import {
+  PlusOutlined,
+  SearchOutlined,
+  DeleteOutlined,
+} from '@ant-design/icons';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
-import type { UserListItem } from '../../types/api';
+import type {
+  UserListItemWithProjects,
+  UserProjectAssignment,
+  Project,
+  RoleProject,
+} from '../../types/api';
 
 const MembersManagement: React.FC = observer(() => {
-  const { data: users = [], isLoading } = useQuery<UserListItem[]>({
+  const queryClient = useQueryClient();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [selectedUser, setSelectedUser] =
+    useState<UserListItemWithProjects | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [form] = Form.useForm();
+
+  const { data: users = [], isLoading } = useQuery<UserListItemWithProjects[]>({
     queryKey: ['users'],
     queryFn: () => api.get('/users').then((r) => r.data),
   });
 
+  const { data: projects = [] } = useQuery<Project[]>({
+    queryKey: ['projects'],
+    queryFn: () => api.get('/projects').then((r) => r.data),
+    enabled: modalOpen,
+  });
+
+  const addToProject = useMutation({
+    mutationFn: (values: { project_id: number; role: RoleProject }) =>
+      api.post(`/projects/${values.project_id}/members`, {
+        user_id: selectedUser!.id,
+        role: values.role,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      setModalOpen(false);
+      setSelectedUser(null);
+      form.resetFields();
+      message.success('User added to project');
+    },
+    onError: () => message.error('Failed to add user to project'),
+  });
+
+  const removeFromProject = useMutation({
+    mutationFn: (vars: { projectId: number; userId: number }) =>
+      api.delete(`/projects/${vars.projectId}/members/${vars.userId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      message.success('User removed from project');
+    },
+    onError: () => message.error('Failed to remove user from project'),
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: (userId: number) => api.patch(`/users/${userId}/toggle-active`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      message.success('User status updated');
+    },
+    onError: () => message.error('Failed to update user status'),
+  });
+
+  const openAddToProject = (user: UserListItemWithProjects) => {
+    setSelectedUser(user);
+    setModalOpen(true);
+  };
+
+  const filteredUsers = users.filter((u) => {
+    if (!searchText) return true;
+    const q = searchText.toLowerCase();
+    return (
+      u.email.toLowerCase().includes(q) ||
+      (u.full_name && u.full_name.toLowerCase().includes(q))
+    );
+  });
+
   if (isLoading) return <Skeleton active />;
+
+  const expandedRowRender = (record: UserListItemWithProjects) => {
+    if (record.is_admin) {
+      return (
+        <Typography.Text type="secondary">
+          Admins have full access to all projects.
+        </Typography.Text>
+      );
+    }
+    if (record.project_assignments.length === 0) {
+      return (
+        <Typography.Text type="secondary">
+          Not assigned to any projects.
+        </Typography.Text>
+      );
+    }
+    return (
+      <Table<UserProjectAssignment>
+        dataSource={record.project_assignments}
+        rowKey="project_id"
+        pagination={false}
+        size="small"
+        columns={[
+          { title: 'Project', dataIndex: 'project_name' },
+          {
+            title: 'Role',
+            dataIndex: 'role',
+            width: 120,
+            render: (v: string) => (
+              <Tag color={v === 'MANAGER' ? 'blue' : 'default'}>{v}</Tag>
+            ),
+          },
+          {
+            title: '',
+            width: 80,
+            render: (_: unknown, pa: UserProjectAssignment) => (
+              <Popconfirm
+                title="Remove from project?"
+                onConfirm={() =>
+                  removeFromProject.mutate({
+                    projectId: pa.project_id,
+                    userId: record.id,
+                  })
+                }
+              >
+                <Button
+                  type="text"
+                  danger
+                  size="small"
+                  icon={<DeleteOutlined />}
+                />
+              </Popconfirm>
+            ),
+          },
+        ]}
+      />
+    );
+  };
 
   return (
     <div style={{ padding: 24 }}>
@@ -19,10 +165,20 @@ const MembersManagement: React.FC = observer(() => {
         Members
       </Typography.Title>
 
-      <Table<UserListItem>
-        dataSource={users}
+      <Input
+        placeholder="Search by name or email"
+        prefix={<SearchOutlined />}
+        value={searchText}
+        onChange={(e) => setSearchText(e.target.value)}
+        allowClear
+        style={{ marginBottom: 16, maxWidth: 360 }}
+      />
+
+      <Table<UserListItemWithProjects>
+        dataSource={filteredUsers}
         rowKey="id"
         pagination={false}
+        expandable={{ expandedRowRender }}
         columns={[
           {
             title: 'Name',
@@ -34,20 +190,34 @@ const MembersManagement: React.FC = observer(() => {
             title: 'Role',
             dataIndex: 'is_admin',
             width: 100,
-            render: (_: unknown, record: UserListItem) => (
+            render: (_: unknown, record: UserListItemWithProjects) => (
               <Tag color={record.is_admin ? 'blue' : 'default'}>
                 {record.is_admin ? 'Admin' : 'User'}
               </Tag>
             ),
           },
           {
+            title: 'Projects',
+            width: 120,
+            render: (_: unknown, record: UserListItemWithProjects) =>
+              record.is_admin ? (
+                <Tag color="blue">Full access</Tag>
+              ) : (
+                `${record.project_assignments.length} project${record.project_assignments.length !== 1 ? 's' : ''}`
+              ),
+          },
+          {
             title: 'Status',
             dataIndex: 'is_active',
             width: 100,
-            render: (_: unknown, record: UserListItem) => (
-              <Tag color={record.is_active ? 'success' : 'default'}>
-                {record.is_active ? 'Active' : 'Inactive'}
-              </Tag>
+            render: (_: unknown, record: UserListItemWithProjects) => (
+              <Switch
+                checked={record.is_active}
+                checkedChildren="Active"
+                unCheckedChildren="Inactive"
+                onChange={() => toggleActive.mutate(record.id)}
+                disabled={record.is_admin}
+              />
             ),
           },
           {
@@ -56,8 +226,74 @@ const MembersManagement: React.FC = observer(() => {
             width: 140,
             render: (v: string) => new Date(v).toLocaleDateString(),
           },
+          {
+            title: '',
+            width: 160,
+            render: (_: unknown, record: UserListItemWithProjects) =>
+              record.is_admin ? (
+                <Tooltip title="Admins have full access to all projects">
+                  <Button type="link" size="small" disabled>
+                    Add to Project
+                  </Button>
+                </Tooltip>
+              ) : (
+                <Space>
+                  <Button
+                    type="link"
+                    size="small"
+                    icon={<PlusOutlined />}
+                    onClick={() => openAddToProject(record)}
+                  >
+                    Add to Project
+                  </Button>
+                </Space>
+              ),
+          },
         ]}
       />
+
+      <Modal
+        title={`Add ${selectedUser?.full_name || selectedUser?.email || ''} to Project`}
+        open={modalOpen}
+        onCancel={() => {
+          setModalOpen(false);
+          setSelectedUser(null);
+          form.resetFields();
+        }}
+        onOk={() => form.submit()}
+        confirmLoading={addToProject.isPending}
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(v) => addToProject.mutate(v)}
+        >
+          <Form.Item
+            name="project_id"
+            label="Project"
+            rules={[{ required: true, message: 'Select a project' }]}
+          >
+            <Select placeholder="Select project">
+              {projects.map((p) => (
+                <Select.Option key={p.id} value={p.id}>
+                  {p.name} ({p.type})
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Form.Item
+            name="role"
+            label="Role"
+            rules={[{ required: true }]}
+            initialValue="MEMBER"
+          >
+            <Select>
+              <Select.Option value="MANAGER">Manager</Select.Option>
+              <Select.Option value="MEMBER">Member</Select.Option>
+            </Select>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 });

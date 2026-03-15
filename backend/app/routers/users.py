@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from .. import schemas, models, security, database
 from ..permissions import AdminRequired
+from ..middleware.audit import log_audit
 
 router = APIRouter()
 
@@ -24,6 +26,7 @@ async def read_users_me(
 @router.patch("/me", response_model=schemas.UserResponse)
 async def update_me(
     payload: schemas.UserUpdate,
+    background_tasks: BackgroundTasks,
     current_user: models.User = Depends(security.get_current_user),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -35,6 +38,9 @@ async def update_me(
         if pw_error:
             raise HTTPException(400, pw_error)
         current_user.password_hash = security.get_password_hash(payload.password)
+        background_tasks.add_task(
+            log_audit, current_user.id, "password_change", "user", current_user.id
+        )
 
     await db.commit()
     await db.refresh(current_user)
@@ -47,11 +53,64 @@ async def update_me(
     )
 
 
-@router.get("", response_model=list[schemas.UserListItem])
+@router.get("", response_model=list[schemas.UserListItemWithProjects])
 async def list_users(
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
-    """List all users. Admin only."""
-    result = await db.execute(select(models.User).order_by(models.User.id))
-    return result.scalars().all()
+    """List all users with project assignments. Admin only."""
+    result = await db.execute(
+        select(models.User)
+        .options(
+            selectinload(models.User.project_assignments)
+            .selectinload(models.ProjectMember.project)
+        )
+        .order_by(models.User.id)
+    )
+    users = result.scalars().all()
+    return [
+        schemas.UserListItemWithProjects(
+            id=u.id,
+            email=u.email,
+            full_name=u.full_name,
+            is_admin=u.is_admin,
+            is_active=u.is_active,
+            created_at=u.created_at,
+            project_assignments=[
+                schemas.UserProjectAssignment(
+                    project_id=pa.project_id,
+                    project_name=pa.project.name,
+                    role=pa.role,
+                )
+                for pa in u.project_assignments
+            ],
+        )
+        for u in users
+    ]
+
+
+@router.patch("/{user_id}/toggle-active")
+async def toggle_user_active(
+    user_id: int,
+    background_tasks: BackgroundTasks,
+    user: models.User = Depends(AdminRequired()),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Toggle a user's active status. Admin only. Cannot deactivate self."""
+    if user.id == user_id:
+        raise HTTPException(400, "Cannot deactivate yourself")
+
+    target = await db.get(models.User, user_id)
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    target.is_active = not target.is_active
+    await db.commit()
+    await db.refresh(target)
+
+    background_tasks.add_task(
+        log_audit, user.id, "toggle_active", "user", user_id,
+        {"is_active": target.is_active, "target_email": target.email},
+    )
+
+    return {"id": target.id, "is_active": target.is_active}

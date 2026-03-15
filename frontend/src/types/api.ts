@@ -237,6 +237,12 @@ export interface OverviewStats {
 
 // --- User list (admin) ---
 
+export interface UserProjectAssignment {
+  project_id: number;
+  project_name: string;
+  role: RoleProject;
+}
+
 export interface UserListItem {
   id: number;
   email: string;
@@ -244,6 +250,10 @@ export interface UserListItem {
   is_admin: boolean;
   is_active: boolean;
   created_at: string;
+}
+
+export interface UserListItemWithProjects extends UserListItem {
+  project_assignments: UserProjectAssignment[];
 }
 
 // --- Glossary ---

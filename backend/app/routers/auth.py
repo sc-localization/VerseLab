@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -8,6 +8,7 @@ from typing import Annotated
 
 from .. import schemas, models, security, database
 from ..config import settings, validate_password
+from ..middleware.audit import log_audit
 
 router = APIRouter()
 
@@ -22,7 +23,9 @@ async def setup_status(db: AsyncSession = Depends(database.get_db)):
 
 @router.post("/setup", response_model=schemas.TokenPairResponse)
 async def setup(
-    data: schemas.SetupCreate, db: AsyncSession = Depends(database.get_db)
+    data: schemas.SetupCreate,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(database.get_db),
 ):
     """First-time setup: creates the admin user. Only works when no users exist yet."""
     result = await db.execute(select(func.count(models.User.id)))
@@ -43,6 +46,10 @@ async def setup(
     await db.commit()
     await db.refresh(user)
 
+    background_tasks.add_task(
+        log_audit, user.id, "setup", "user", user.id, {"email": user.email}
+    )
+
     token_data = {"sub": user.email, "id": user.id}
     return {
         "access_token": security.create_access_token(data=token_data),
@@ -54,6 +61,7 @@ async def setup(
 @router.post("/register", response_model=schemas.TokenPairResponse)
 async def register(
     data: schemas.UserCreateWithToken,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
 ):
     """Register via invitation token. Only invited users can register."""
@@ -91,6 +99,10 @@ async def register(
     invitation.used_by = user.id
     await db.commit()
 
+    background_tasks.add_task(
+        log_audit, user.id, "register", "user", user.id, {"email": user.email}
+    )
+
     token_data = {"sub": user.email, "id": user.id}
     return {
         "access_token": security.create_access_token(data=token_data),
@@ -102,6 +114,7 @@ async def register(
 @router.post("/login", response_model=schemas.TokenPairResponse)
 async def login(
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
 ):
     res = await db.execute(
@@ -114,6 +127,10 @@ async def login(
 
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is deactivated")
+
+    background_tasks.add_task(
+        log_audit, user.id, "login", "user", user.id
+    )
 
     token_data = {"sub": user.email, "id": user.id}
     return {

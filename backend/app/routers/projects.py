@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Query, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 import json
@@ -7,6 +7,7 @@ from .. import schemas, models, database, security
 from ..permissions import RoleChecker, AdminRequired
 from ..models import RoleProject
 from ..config import settings
+from ..middleware.audit import log_audit
 
 router = APIRouter()
 
@@ -36,6 +37,7 @@ async def list_projects(
 @router.post("", response_model=schemas.ProjectResponse, status_code=201)
 async def create_project(
     data: schemas.ProjectCreate,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -49,6 +51,9 @@ async def create_project(
     db.add(project)
     await db.commit()
     await db.refresh(project)
+    background_tasks.add_task(
+        log_audit, user.id, "create", "project", project.id, {"name": project.name}
+    )
     return project
 
 
@@ -88,6 +93,7 @@ async def update_project(
 @router.delete("/{project_id}", status_code=204)
 async def delete_project(
     project_id: int,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -95,8 +101,12 @@ async def delete_project(
     project = await db.get(models.Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found")
+    project_name = project.name
     await db.delete(project)
     await db.commit()
+    background_tasks.add_task(
+        log_audit, user.id, "delete", "project", project_id, {"name": project_name}
+    )
 
 
 # --- PROJECT MEMBERS ---
@@ -131,6 +141,7 @@ async def list_project_members(
 async def add_project_member(
     project_id: int,
     data: schemas.ProjectMemberAdd,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(
         RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
     ),
@@ -164,6 +175,11 @@ async def add_project_member(
     db.add(pm)
     await db.commit()
 
+    background_tasks.add_task(
+        log_audit, user.id, "add_member", "project", project_id,
+        {"target_user_id": data.user_id, "target_email": target_user.email, "role": data.role.value},
+    )
+
     return schemas.ProjectMemberResponse(
         user_id=data.user_id,
         email=target_user.email,
@@ -176,6 +192,7 @@ async def add_project_member(
 async def remove_project_member(
     project_id: int,
     user_id: int,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(
         RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
     ),
@@ -192,6 +209,10 @@ async def remove_project_member(
         raise HTTPException(404, "Project member not found")
     await db.delete(pm)
     await db.commit()
+    background_tasks.add_task(
+        log_audit, user.id, "remove_member", "project", project_id,
+        {"target_user_id": user_id},
+    )
 
 
 # --- IMPORT PREVIEW ---
@@ -275,6 +296,7 @@ async def import_preview(
 @router.post("/{project_id}/import", status_code=201)
 async def import_data(
     project_id: int,
+    background_tasks: BackgroundTasks,
     replace: bool = False,
     file: UploadFile = File(...),
     user: models.User = Depends(
@@ -367,6 +389,10 @@ async def import_data(
 
     db.add_all(tasks_to_add)
     await db.commit()
+    background_tasks.add_task(
+        log_audit, user.id, "import", "project", project_id,
+        {"count": len(tasks_to_add), "filename": file.filename, "replace": replace},
+    )
     return {"status": "success", "count": len(tasks_to_add)}
 
 
@@ -374,6 +400,7 @@ async def import_data(
 @router.get("/{project_id}/export")
 async def export_data(
     project_id: int,
+    background_tasks: BackgroundTasks,
     format: str = "json",
     language: str = Query("en", description="Target language code for translation export"),
     user: models.User = Depends(
@@ -406,6 +433,10 @@ async def export_data(
             )
 
         file_content = json.dumps(export_list, ensure_ascii=False, indent=2)
+        background_tasks.add_task(
+            log_audit, user.id, "export", "project", project_id,
+            {"format": "json", "count": len(export_list)},
+        )
         return Response(
             content=file_content,
             media_type="application/json",
@@ -421,6 +452,10 @@ async def export_data(
                 lines.append(f"{key}={target_text}")
 
         file_content = "\n".join(lines)
+        background_tasks.add_task(
+            log_audit, user.id, "export", "project", project_id,
+            {"format": "ini", "language": language, "count": len(lines)},
+        )
         return Response(
             content=file_content,
             media_type="text/plain",

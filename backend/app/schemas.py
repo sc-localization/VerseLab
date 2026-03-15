@@ -302,6 +302,12 @@ class OverviewStatsResponse(BaseModel):
 
 # --- User list for admin ---
 
+class UserProjectAssignment(BaseModel):
+    project_id: int
+    project_name: str
+    role: RoleProject
+
+
 class UserListItem(BaseModel):
     id: int
     email: str
@@ -312,6 +318,10 @@ class UserListItem(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class UserListItemWithProjects(UserListItem):
+    project_assignments: list[UserProjectAssignment] = []
 
 
 # --- Glossary schemas ---

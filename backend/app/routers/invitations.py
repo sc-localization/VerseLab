@@ -2,12 +2,13 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
 from .. import schemas, models, database, security
 from ..permissions import AdminRequired
+from ..middleware.audit import log_audit
 
 router = APIRouter()
 
@@ -15,6 +16,7 @@ router = APIRouter()
 @router.post("/invitations", response_model=schemas.InvitationResponse)
 async def create_invitation(
     data: schemas.InvitationCreate,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -42,6 +44,12 @@ async def create_invitation(
     db.add(invitation)
     await db.commit()
     await db.refresh(invitation)
+
+    background_tasks.add_task(
+        log_audit, user.id, "create", "invitation", invitation.id,
+        {"email": data.email},
+    )
+
     return invitation
 
 
@@ -73,6 +81,7 @@ async def list_invitations(
 @router.post("/invitations/{invitation_id}/regenerate", response_model=schemas.InvitationResponse)
 async def regenerate_invitation(
     invitation_id: int,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -90,12 +99,19 @@ async def regenerate_invitation(
     invitation.expires_at = datetime.utcnow() + timedelta(days=7)
     await db.commit()
     await db.refresh(invitation)
+
+    background_tasks.add_task(
+        log_audit, user.id, "regenerate", "invitation", invitation.id,
+        {"email": invitation.email},
+    )
+
     return invitation
 
 
 @router.delete("/invitations/{invitation_id}", status_code=204)
 async def delete_invitation(
     invitation_id: int,
+    background_tasks: BackgroundTasks,
     user: models.User = Depends(AdminRequired()),
     db: AsyncSession = Depends(database.get_db),
 ):
@@ -107,5 +123,11 @@ async def delete_invitation(
         raise HTTPException(404, "Invitation not found")
     if invitation.used_by is not None:
         raise HTTPException(400, "Cannot delete used invitation")
+    inv_email = invitation.email
     await db.delete(invitation)
     await db.commit()
+
+    background_tasks.add_task(
+        log_audit, user.id, "delete", "invitation", invitation_id,
+        {"email": inv_email},
+    )
