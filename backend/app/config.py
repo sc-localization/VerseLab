@@ -22,9 +22,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # CORS — empty by default (Vite proxy / nginx handle same-origin in dev/prod).
-    # Set CORS_ORIGINS env var as comma-separated or JSON array for external access.
+    # CORS — in dev, allow any localhost port via regex (Vite picks a free port).
+    # In prod, set CORS_ORIGINS to explicit origins (comma-separated or JSON array).
     CORS_ORIGINS: list[str] = []
+    CORS_ORIGIN_REGEX: str = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
