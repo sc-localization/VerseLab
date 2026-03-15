@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router';
 import { Modal, Input, Typography, Tag, theme } from 'antd';
+import type { InputRef } from 'antd';
 import {
   HomeOutlined,
   AppstoreOutlined,
@@ -33,7 +34,7 @@ const CommandPalette: React.FC = observer(() => {
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<InputRef>(null);
   const { token: themeToken } = theme.useToken();
 
   const { data: projects = [] } = useQuery<Project[]>({
