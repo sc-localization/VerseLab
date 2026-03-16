@@ -263,6 +263,11 @@ async def update_project_member(
     pm = result.scalar_one_or_none()
     if not pm:
         raise HTTPException(404, "Project member not found")
+
+    # Only ADMIN can modify another MANAGER's role
+    if pm.role == RoleProject.MANAGER and user.role != GlobalRole.ADMIN:
+        raise HTTPException(403, "Only admin can modify another MANAGER's role")
+
     old_role = pm.role
     pm.role = data.role
     await db.commit()
@@ -302,6 +307,11 @@ async def remove_project_member(
     pm = result.scalar_one_or_none()
     if not pm:
         raise HTTPException(404, "Project member not found")
+
+    # Only ADMIN can remove a MANAGER from the project
+    if pm.role == RoleProject.MANAGER and user.role != GlobalRole.ADMIN:
+        raise HTTPException(403, "Only admin can remove a MANAGER from the project")
+
     await db.delete(pm)
     await db.commit()
     background_tasks.add_task(

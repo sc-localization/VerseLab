@@ -737,36 +737,51 @@ const ProjectSettings: React.FC = observer(() => {
                     {
                       title: 'Role',
                       dataIndex: 'role',
-                      render: (_: unknown, record: ProjectMember) => (
-                        <Select
-                          size="small"
-                          value={record.role}
-                          onChange={(value: RoleProject) =>
-                            handleChangeRole(record.user_id, value)
-                          }
-                          style={{ width: 120 }}
-                        >
-                          <Select.Option value="MANAGER">Manager</Select.Option>
-                          <Select.Option value="EDITOR">Editor</Select.Option>
-                        </Select>
-                      ),
+                      render: (_: unknown, record: ProjectMember) => {
+                        const isTargetManager = record.role === 'MANAGER';
+                        const locked = isTargetManager && !authStore.isAdmin;
+                        return (
+                          <Select
+                            size="small"
+                            value={record.role}
+                            disabled={locked}
+                            onChange={(value: RoleProject) =>
+                              handleChangeRole(record.user_id, value)
+                            }
+                            style={{ width: 120 }}
+                          >
+                            {authStore.isAdmin && (
+                              <Select.Option value="MANAGER">
+                                Manager
+                              </Select.Option>
+                            )}
+                            <Select.Option value="EDITOR">Editor</Select.Option>
+                          </Select>
+                        );
+                      },
                     },
                     {
                       title: '',
                       width: 60,
-                      render: (_: unknown, record: ProjectMember) => (
-                        <Popconfirm
-                          title="Remove this member?"
-                          onConfirm={() => handleRemoveMember(record.user_id)}
-                        >
-                          <Button
-                            type="text"
-                            danger
-                            icon={<DeleteOutlined />}
-                            size="small"
-                          />
-                        </Popconfirm>
-                      ),
+                      render: (_: unknown, record: ProjectMember) => {
+                        const locked =
+                          record.role === 'MANAGER' && !authStore.isAdmin;
+                        return (
+                          <Popconfirm
+                            title="Remove this member?"
+                            onConfirm={() => handleRemoveMember(record.user_id)}
+                            disabled={locked}
+                          >
+                            <Button
+                              type="text"
+                              danger
+                              disabled={locked}
+                              icon={<DeleteOutlined />}
+                              size="small"
+                            />
+                          </Popconfirm>
+                        );
+                      },
                     },
                   ]}
                 />
@@ -801,7 +816,9 @@ const ProjectSettings: React.FC = observer(() => {
                       initialValue="EDITOR"
                     >
                       <Select>
-                        <Select.Option value="MANAGER">Manager</Select.Option>
+                        {authStore.isAdmin && (
+                          <Select.Option value="MANAGER">Manager</Select.Option>
+                        )}
                         <Select.Option value="EDITOR">Editor</Select.Option>
                       </Select>
                     </Form.Item>
