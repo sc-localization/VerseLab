@@ -4,7 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from .. import schemas, models, security, database
-from ..permissions import AdminRequired
+from ..permissions import RequireAdmin
+from ..models import GlobalRole
 from ..middleware.audit import log_audit
 
 router = APIRouter()
@@ -19,7 +20,7 @@ async def read_users_me(
         id=current_user.id,
         email=current_user.email,
         full_name=current_user.full_name,
-        is_admin=current_user.is_admin,
+        role=current_user.role,
     )
 
 
@@ -49,13 +50,13 @@ async def update_me(
         id=current_user.id,
         email=current_user.email,
         full_name=current_user.full_name,
-        is_admin=current_user.is_admin,
+        role=current_user.role,
     )
 
 
 @router.get("", response_model=list[schemas.UserListItemWithProjects])
 async def list_users(
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """List all users with project assignments. Admin only."""
@@ -73,7 +74,7 @@ async def list_users(
             id=u.id,
             email=u.email,
             full_name=u.full_name,
-            is_admin=u.is_admin,
+            role=u.role,
             is_active=u.is_active,
             created_at=u.created_at,
             project_assignments=[
@@ -93,7 +94,7 @@ async def list_users(
 async def toggle_user_active(
     user_id: int,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Toggle a user's active status. Admin only. Cannot deactivate self."""
@@ -114,3 +115,45 @@ async def toggle_user_active(
     )
 
     return {"id": target.id, "is_active": target.is_active}
+
+
+@router.patch("/{user_id}/role", response_model=schemas.UserResponse)
+async def change_user_role(
+    user_id: int,
+    payload: schemas.UserRoleUpdate,
+    background_tasks: BackgroundTasks,
+    user: models.User = Depends(RequireAdmin()),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Change a user's global role. Admin only."""
+    if user.id == user_id:
+        raise HTTPException(400, "Cannot change your own role")
+
+    target = await db.get(models.User, user_id)
+    if not target:
+        raise HTTPException(404, "User not found")
+
+    # Only ADMIN and USER are valid roles
+    if payload.role not in (GlobalRole.ADMIN, GlobalRole.USER):
+        raise HTTPException(400, "Invalid role. Must be ADMIN or USER")
+
+    # Cannot change another admin's role
+    if target.role == GlobalRole.ADMIN:
+        raise HTTPException(403, "Cannot change role of another admin")
+
+    old_role = target.role
+    target.role = payload.role
+    await db.commit()
+    await db.refresh(target)
+
+    background_tasks.add_task(
+        log_audit, user.id, "change_role", "user", user_id,
+        {"old_role": old_role, "new_role": payload.role, "target_email": target.email},
+    )
+
+    return schemas.UserResponse(
+        id=target.id,
+        email=target.email,
+        full_name=target.full_name,
+        role=target.role,
+    )

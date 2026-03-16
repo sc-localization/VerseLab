@@ -39,6 +39,7 @@ import {
 } from '@ant-design/icons';
 import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
+import { useProjectRole } from '../../contexts/ProjectContext';
 import api from '../../api/client';
 import type { Notification } from '../../types/api';
 import CommandPalette from '../CommandPalette';
@@ -97,6 +98,9 @@ const AppLayout: React.FC = observer(() => {
 
   const isDark = themeStore.mode === 'dark';
 
+  const { isManager: isProjectManager } = useProjectRole();
+  const canManageProject = isProjectManager || authStore.isAdmin;
+
   const menuItems = [
     {
       key: '/dashboard',
@@ -122,16 +126,21 @@ const AppLayout: React.FC = observer(() => {
             icon: <BookOutlined />,
             label: 'Glossary',
           },
-          {
-            key: `/projects/${projectId}/review`,
-            icon: <FileSearchOutlined />,
-            label: 'Review',
-          },
-          {
-            key: `/projects/${projectId}/settings`,
-            icon: <SettingOutlined />,
-            label: 'Settings',
-          },
+          // Review and Settings: only MANAGER/ADMIN
+          ...(canManageProject
+            ? [
+                {
+                  key: `/projects/${projectId}/review`,
+                  icon: <FileSearchOutlined />,
+                  label: 'Review',
+                },
+                {
+                  key: `/projects/${projectId}/settings`,
+                  icon: <SettingOutlined />,
+                  label: 'Settings',
+                },
+              ]
+            : []),
         ]
       : []),
     // Admin items
@@ -374,9 +383,9 @@ const AppLayout: React.FC = observer(() => {
                 <Typography.Text style={{ fontSize: 13 }}>
                   {user?.full_name || user?.email}
                 </Typography.Text>
-                {user?.is_admin && (
+                {user?.role === 'ADMIN' && (
                   <Tag color="blue" style={{ margin: 0, fontSize: 11 }}>
-                    Admin
+                    ADMIN
                   </Tag>
                 )}
               </Space>

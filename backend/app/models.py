@@ -1,15 +1,20 @@
 from enum import Enum
 from datetime import datetime
-from sqlalchemy import String, ForeignKey, DateTime, func, Boolean, Integer, UniqueConstraint, CheckConstraint, Text
+from sqlalchemy import String, ForeignKey, DateTime, func, Boolean, Integer, UniqueConstraint, CheckConstraint, Text, LargeBinary
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import JSONB
 from .database import Base
 
 
 # --- ENUMS ---
+class GlobalRole(str, Enum):
+    ADMIN = "ADMIN"
+    USER = "USER"
+
+
 class RoleProject(str, Enum):
     MANAGER = "MANAGER"
-    MEMBER = "MEMBER"
+    EDITOR = "EDITOR"
 
 
 class ProjectType(str, Enum):
@@ -20,6 +25,12 @@ class ProjectType(str, Enum):
 class AnnotationStatus(str, Enum):
     DRAFT = "DRAFT"
     SUBMITTED = "SUBMITTED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class ImportStatus(str, Enum):
+    PENDING = "PENDING"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
 
@@ -35,7 +46,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String, nullable=True)
     password_hash: Mapped[str] = mapped_column(String)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
-    is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    role: Mapped[GlobalRole] = mapped_column(String, default=GlobalRole.USER)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     # Relationships
@@ -208,3 +219,29 @@ class GlossaryTerm(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     project = relationship("Project")
+
+
+class PendingImport(Base):
+    __tablename__ = "pending_imports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    project_id: Mapped[int] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE")
+    )
+    uploaded_by: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    filename: Mapped[str] = mapped_column(String)
+    file_data: Mapped[bytes] = mapped_column(LargeBinary)
+    replace_existing: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[ImportStatus] = mapped_column(String, default=ImportStatus.PENDING)
+    reviewed_by: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    task_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    project = relationship("Project")
+    uploader = relationship("User", foreign_keys=[uploaded_by])
+    reviewer = relationship("User", foreign_keys=[reviewed_by])

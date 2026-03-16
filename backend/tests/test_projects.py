@@ -68,10 +68,10 @@ async def test_delete_project(client: AsyncClient, admin_user):
 async def test_add_member(client: AsyncClient, admin_user, member_user, ner_project):
     res = await client.post(f"/api/v1/projects/{ner_project.id}/members", json={
         "user_id": member_user.id,
-        "role": "MEMBER",
+        "role": "EDITOR",
     }, headers=auth_headers(admin_user))
     assert res.status_code == 201
-    assert res.json()["role"] == "MEMBER"
+    assert res.json()["role"] == "EDITOR"
 
 
 @pytest.mark.asyncio

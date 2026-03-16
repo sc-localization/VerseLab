@@ -1,7 +1,7 @@
 from datetime import datetime
 from pydantic import BaseModel, EmailStr
 from typing import Optional
-from .models import RoleProject, AnnotationStatus
+from .models import RoleProject, AnnotationStatus, GlobalRole, ImportStatus
 
 
 class UserCreate(BaseModel):
@@ -19,7 +19,7 @@ class UserCreateWithToken(BaseModel):
 
 
 class SetupCreate(BaseModel):
-    """First user (admin) setup — creates user with is_admin=True."""
+    """First user (admin) setup — creates user with role=ADMIN."""
     email: EmailStr
     password: str
     full_name: str
@@ -80,7 +80,7 @@ class UserResponse(BaseModel):
     id: int
     email: str
     full_name: Optional[str]
-    is_admin: bool = False
+    role: GlobalRole = GlobalRole.USER
 
     class Config:
         from_attributes = True
@@ -149,7 +149,7 @@ class InvitationResponse(BaseModel):
 
 class ProjectMemberAdd(BaseModel):
     user_id: int
-    role: RoleProject = RoleProject.MEMBER
+    role: RoleProject = RoleProject.EDITOR
 
 
 class ProjectMemberUpdate(BaseModel):
@@ -316,7 +316,7 @@ class UserListItem(BaseModel):
     id: int
     email: str
     full_name: Optional[str] = None
-    is_admin: bool
+    role: GlobalRole
     is_active: bool
     created_at: datetime
 
@@ -352,3 +352,37 @@ class GlossaryTermResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# --- Global role update ---
+
+class UserRoleUpdate(BaseModel):
+    role: GlobalRole
+
+
+class ProjectRoleResponse(BaseModel):
+    role: str
+
+
+# --- Pending import schemas ---
+
+class PendingImportResponse(BaseModel):
+    id: int
+    project_id: int
+    project_name: Optional[str] = None
+    uploaded_by: int
+    uploader_email: Optional[str] = None
+    filename: str
+    replace_existing: bool
+    status: ImportStatus
+    task_count: int
+    review_note: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PendingImportReview(BaseModel):
+    status: ImportStatus
+    review_note: Optional[str] = None

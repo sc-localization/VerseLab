@@ -4,7 +4,7 @@ from sqlalchemy import select, and_, func
 from sqlalchemy.orm import selectinload
 
 from .. import schemas, models, database, security
-from ..permissions import RoleChecker
+from ..permissions import RequireProjectMember, ProjectPermission
 from ..models import AnnotationStatus
 
 router = APIRouter()
@@ -16,7 +16,7 @@ async def list_project_tasks(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
 ):
     project = await db.get(models.Project, project_id)
     if not project:
@@ -59,7 +59,7 @@ async def list_project_tasks(
 async def get_next_task(
     project_id: int,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.ANNOTATE)),
 ):
     # Find a task without an annotation from the current user
     subq = select(models.Annotation.task_id).where(models.Annotation.user_id == user.id)
@@ -77,5 +77,3 @@ async def get_next_task(
         return None
 
     return {"id": task.id, "data": task.data, "project_id": project_id}
-
-

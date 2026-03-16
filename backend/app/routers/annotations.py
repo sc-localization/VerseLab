@@ -5,9 +5,14 @@ from sqlalchemy.orm import joinedload
 from typing import Optional
 
 from .. import schemas, models, database, security
-from ..permissions import RoleChecker
+from ..permissions import (
+    RequireProjectMember,
+    RequireProjectMemberViaTask,
+    RequireProjectMemberViaAnnotation,
+    ProjectPermission,
+)
 from ..security import get_current_user
-from ..models import RoleProject, AnnotationStatus
+from ..models import RoleProject, AnnotationStatus, GlobalRole
 
 router = APIRouter()
 
@@ -19,7 +24,7 @@ async def list_project_annotations(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
 ):
     project = await db.get(models.Project, project_id)
     if not project:
@@ -84,7 +89,7 @@ async def list_project_annotations(
 async def list_task_annotations(
     task_id: int,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaTask(ProjectPermission.VIEW)),
 ):
     """Get all annotations for a specific task, with vote counts."""
     task = await db.get(models.Task, task_id)
@@ -140,14 +145,13 @@ async def translation_memory(
     query: str = Query("", min_length=1),
     limit: int = Query(5, ge=1, le=20),
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
 ):
     """Fuzzy search approved translations for translation memory suggestions."""
     project = await db.get(models.Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found")
 
-    # Find approved annotations in this project where the source text is similar
     stmt = (
         select(models.Task, models.Annotation)
         .join(models.Annotation, models.Task.id == models.Annotation.task_id)
@@ -156,7 +160,7 @@ async def translation_memory(
             models.Annotation.status == AnnotationStatus.APPROVED,
         )
         .order_by(models.Annotation.updated_at.desc())
-        .limit(200)  # search window
+        .limit(200)
     )
     result = await db.execute(stmt)
     rows = result.all()
@@ -168,11 +172,9 @@ async def translation_memory(
         if not source:
             continue
         source_lower = source.lower()
-        # Simple similarity: substring match ratio
         if q_lower in source_lower or source_lower in q_lower:
             score = len(q_lower) / max(len(source_lower), 1)
         else:
-            # Word overlap
             q_words = set(q_lower.split())
             s_words = set(source_lower.split())
             overlap = len(q_words & s_words)
@@ -190,7 +192,7 @@ async def create_annotation(
     task_id: int,
     payload: schemas.AnnotationSubmit,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaTask(ProjectPermission.ANNOTATE)),
 ):
     task = await db.get(models.Task, task_id)
     if not task:
@@ -212,7 +214,7 @@ async def create_annotation(
 async def submit_annotation(
     annotation_id: int,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaAnnotation(ProjectPermission.ANNOTATE)),
 ):
     annotation = await db.get(models.Annotation, annotation_id)
     if not annotation:
@@ -232,8 +234,8 @@ async def submit_annotation(
 VALID_TRANSITIONS = {
     AnnotationStatus.DRAFT: {AnnotationStatus.SUBMITTED},
     AnnotationStatus.SUBMITTED: {AnnotationStatus.APPROVED, AnnotationStatus.REJECTED},
-    AnnotationStatus.REJECTED: {AnnotationStatus.DRAFT},  # Can re-draft after rejection
-    AnnotationStatus.APPROVED: set(),  # Terminal state
+    AnnotationStatus.REJECTED: {AnnotationStatus.DRAFT},
+    AnnotationStatus.APPROVED: set(),
 }
 
 
@@ -242,7 +244,7 @@ async def review_annotation(
     annotation_id: int,
     review: schemas.AnnotationReview,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaAnnotation(ProjectPermission.REVIEW)),
 ):
     if review.status not in (AnnotationStatus.APPROVED, AnnotationStatus.REJECTED):
         raise HTTPException(400, "Review status must be APPROVED or REJECTED")
@@ -250,19 +252,6 @@ async def review_annotation(
     annotation = await db.get(models.Annotation, annotation_id)
     if not annotation:
         raise HTTPException(404, "Annotation not found")
-
-    # Check MANAGER permission via annotation's task's project
-    if not user.is_admin:
-        task = await db.get(models.Task, annotation.task_id)
-        member_res = await db.execute(
-            select(models.ProjectMember).where(
-                models.ProjectMember.user_id == user.id,
-                models.ProjectMember.project_id == task.project_id,
-            )
-        )
-        member = member_res.scalar_one_or_none()
-        if not member or member.role != RoleProject.MANAGER:
-            raise HTTPException(403, "Requires MANAGER role")
 
     allowed = VALID_TRANSITIONS.get(annotation.status, set())
     if review.status not in allowed:
@@ -301,7 +290,7 @@ async def vote_annotation(
     annotation_id: int,
     vote_data: schemas.VoteCreate,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaAnnotation(ProjectPermission.ANNOTATE)),
 ):
     if vote_data.value not in (1, -1):
         raise HTTPException(400, "Vote value must be +1 or -1")

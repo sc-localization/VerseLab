@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 
 from .. import schemas, models, database, security
-from ..permissions import AdminRequired
+from ..permissions import RequireAdmin
 from ..middleware.audit import log_audit
 
 router = APIRouter()
@@ -17,7 +17,7 @@ router = APIRouter()
 async def create_invitation(
     data: schemas.InvitationCreate,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Create an invitation link for a specific email. Admin only."""
@@ -56,7 +56,7 @@ async def create_invitation(
 @router.get("/invitations", response_model=list[schemas.InvitationResponse])
 async def list_invitations(
     status: Optional[str] = Query(None, regex="^(pending|expired|used)$"),
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     query = select(models.Invitation)
@@ -82,7 +82,7 @@ async def list_invitations(
 async def regenerate_invitation(
     invitation_id: int,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Regenerate an expired/pending invitation with a new token and expiry."""
@@ -112,7 +112,7 @@ async def regenerate_invitation(
 async def delete_invitation(
     invitation_id: int,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     result = await db.execute(

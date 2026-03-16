@@ -4,14 +4,14 @@ from sqlalchemy import select, func
 from typing import Optional
 
 from .. import schemas, models, database
-from ..permissions import AdminRequired
+from ..permissions import RequireAdmin
 
 router = APIRouter()
 
 
 @router.get("/audit-log", response_model=schemas.AuditLogListResponse)
 async def list_audit_logs(
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     action: Optional[str] = Query(None),
     resource_type: Optional[str] = Query(None),
     user_id: Optional[int] = Query(None),

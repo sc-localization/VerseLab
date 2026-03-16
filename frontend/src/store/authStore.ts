@@ -146,7 +146,7 @@ class AuthStore {
   }
 
   get isAdmin() {
-    return this.user?.is_admin === true;
+    return this.user?.role === 'ADMIN';
   }
 }
 

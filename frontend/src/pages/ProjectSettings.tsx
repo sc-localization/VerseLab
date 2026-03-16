@@ -29,6 +29,8 @@ import {
 } from '@ant-design/icons';
 import { observer } from 'mobx-react-lite';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { authStore } from '../store/authStore';
+import { useProjectRole } from '../contexts/ProjectContext';
 import api from '../api/client';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import type {
@@ -60,6 +62,7 @@ const ProjectSettings: React.FC = observer(() => {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
+  const { isManager: isProjectManager } = useProjectRole();
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [replaceOnImport, setReplaceOnImport] = useState(false);
@@ -504,6 +507,15 @@ const ProjectSettings: React.FC = observer(() => {
             >
               Upload INI files for Translation or JSON for NER.
             </Typography.Text>
+            {isProjectManager && !authStore.isAdmin && (
+              <Typography.Text
+                type="warning"
+                style={{ display: 'block', marginBottom: 16, fontSize: 13 }}
+              >
+                Note: As a Manager, your imports will require admin approval
+                before being applied.
+              </Typography.Text>
+            )}
             <Checkbox
               checked={replaceOnImport}
               onChange={(e) => setReplaceOnImport(e.target.checked)}
@@ -701,7 +713,7 @@ const ProjectSettings: React.FC = observer(() => {
                     style={{ width: 120 }}
                   >
                     <Select.Option value="MANAGER">Manager</Select.Option>
-                    <Select.Option value="MEMBER">Member</Select.Option>
+                    <Select.Option value="EDITOR">Editor</Select.Option>
                   </Select>
                 ),
               },
@@ -748,11 +760,11 @@ const ProjectSettings: React.FC = observer(() => {
                 name="role"
                 label="Role"
                 rules={[{ required: true }]}
-                initialValue="MEMBER"
+                initialValue="EDITOR"
               >
                 <Select>
                   <Select.Option value="MANAGER">Manager</Select.Option>
-                  <Select.Option value="MEMBER">Member</Select.Option>
+                  <Select.Option value="EDITOR">Editor</Select.Option>
                 </Select>
               </Form.Item>
             </Form>
@@ -761,29 +773,33 @@ const ProjectSettings: React.FC = observer(() => {
       ),
     },
 
-    // --- Danger Zone ---
-    {
-      key: 'danger',
-      label: 'Danger Zone',
-      children: (
-        <Card>
-          <Space direction="vertical">
-            <Typography.Text type="danger">
-              Deleting a project removes all tasks, annotations, and members
-              permanently.
-            </Typography.Text>
-            <Button
-              danger
-              type="primary"
-              icon={<DeleteOutlined />}
-              onClick={handleDeleteProject}
-            >
-              Delete Project
-            </Button>
-          </Space>
-        </Card>
-      ),
-    },
+    // --- Danger Zone (Admin only) ---
+    ...(authStore.isAdmin
+      ? [
+          {
+            key: 'danger',
+            label: 'Danger Zone',
+            children: (
+              <Card>
+                <Space direction="vertical">
+                  <Typography.Text type="danger">
+                    Deleting a project removes all tasks, annotations, and
+                    members permanently.
+                  </Typography.Text>
+                  <Button
+                    danger
+                    type="primary"
+                    icon={<DeleteOutlined />}
+                    onClick={handleDeleteProject}
+                  >
+                    Delete Project
+                  </Button>
+                </Space>
+              </Card>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (

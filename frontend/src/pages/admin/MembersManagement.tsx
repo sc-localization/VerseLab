@@ -28,7 +28,13 @@ import type {
   UserProjectAssignment,
   Project,
   RoleProject,
+  GlobalRole,
 } from '../../types/api';
+
+const ROLE_COLOR: Record<GlobalRole, string> = {
+  ADMIN: 'blue',
+  USER: 'default',
+};
 
 const MembersManagement: React.FC = observer(() => {
   const queryClient = useQueryClient();
@@ -101,6 +107,16 @@ const MembersManagement: React.FC = observer(() => {
     onError: () => message.error('Failed to update user status'),
   });
 
+  const changeGlobalRole = useMutation({
+    mutationFn: (vars: { userId: number; role: GlobalRole }) =>
+      api.patch(`/users/${vars.userId}/role`, { role: vars.role }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      message.success('Global role updated');
+    },
+    onError: () => message.error('Failed to update global role'),
+  });
+
   const openAddToProject = (user: UserListItemWithProjects) => {
     setSelectedUser(user);
     setModalOpen(true);
@@ -118,7 +134,7 @@ const MembersManagement: React.FC = observer(() => {
   if (isLoading) return <Skeleton active />;
 
   const expandedRowRender = (record: UserListItemWithProjects) => {
-    if (record.is_admin) {
+    if (record.role === 'ADMIN') {
       return (
         <Typography.Text type="secondary">
           Admins have full access to all projects.
@@ -158,7 +174,7 @@ const MembersManagement: React.FC = observer(() => {
                 style={{ width: 120 }}
               >
                 <Select.Option value="MANAGER">Manager</Select.Option>
-                <Select.Option value="MEMBER">Member</Select.Option>
+                <Select.Option value="EDITOR">Editor</Select.Option>
               </Select>
             ),
           },
@@ -218,19 +234,39 @@ const MembersManagement: React.FC = observer(() => {
           { title: 'Email', dataIndex: 'email' },
           {
             title: 'Role',
-            dataIndex: 'is_admin',
-            width: 100,
-            render: (_: unknown, record: UserListItemWithProjects) => (
-              <Tag color={record.is_admin ? 'blue' : 'default'}>
-                {record.is_admin ? 'Admin' : 'User'}
-              </Tag>
-            ),
+            dataIndex: 'role',
+            width: 160,
+            render: (_: unknown, record: UserListItemWithProjects) =>
+              record.role === 'ADMIN' ? (
+                <Tag color={ROLE_COLOR[record.role]}>{record.role}</Tag>
+              ) : (
+                <Select
+                  size="small"
+                  value={record.role}
+                  onChange={(value: GlobalRole) =>
+                    changeGlobalRole.mutate({
+                      userId: record.id,
+                      role: value,
+                    })
+                  }
+                  style={{ width: 130 }}
+                >
+                  <Select.Option value="ADMIN">
+                    <Tag color="blue" style={{ margin: 0 }}>
+                      ADMIN
+                    </Tag>
+                  </Select.Option>
+                  <Select.Option value="USER">
+                    <Tag style={{ margin: 0 }}>USER</Tag>
+                  </Select.Option>
+                </Select>
+              ),
           },
           {
             title: 'Projects',
             width: 120,
             render: (_: unknown, record: UserListItemWithProjects) =>
-              record.is_admin ? (
+              record.role === 'ADMIN' ? (
                 <Tag color="blue">Full access</Tag>
               ) : (
                 `${record.project_assignments.length} project${record.project_assignments.length !== 1 ? 's' : ''}`
@@ -246,7 +282,7 @@ const MembersManagement: React.FC = observer(() => {
                 checkedChildren="Active"
                 unCheckedChildren="Inactive"
                 onChange={() => toggleActive.mutate(record.id)}
-                disabled={record.is_admin}
+                disabled={record.role === 'ADMIN'}
               />
             ),
           },
@@ -260,7 +296,7 @@ const MembersManagement: React.FC = observer(() => {
             title: '',
             width: 160,
             render: (_: unknown, record: UserListItemWithProjects) =>
-              record.is_admin ? (
+              record.role === 'ADMIN' ? (
                 <Tooltip title="Admins have full access to all projects">
                   <Button type="link" size="small" disabled>
                     Add to Project
@@ -315,11 +351,11 @@ const MembersManagement: React.FC = observer(() => {
             name="role"
             label="Role"
             rules={[{ required: true }]}
-            initialValue="MEMBER"
+            initialValue="EDITOR"
           >
             <Select>
               <Select.Option value="MANAGER">Manager</Select.Option>
-              <Select.Option value="MEMBER">Member</Select.Option>
+              <Select.Option value="EDITOR">Editor</Select.Option>
             </Select>
           </Form.Item>
         </Form>

@@ -40,7 +40,7 @@ async def setup(
         email=data.email,
         password_hash=security.get_password_hash(data.password),
         full_name=data.full_name,
-        is_admin=True,
+        role=models.GlobalRole.ADMIN,
     )
     db.add(user)
     await db.commit()

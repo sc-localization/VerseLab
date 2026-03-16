@@ -4,9 +4,11 @@
 import type { AxiosError } from 'axios';
 
 // Enums matching backend
-export type RoleProject = 'MANAGER' | 'MEMBER';
+export type GlobalRole = 'ADMIN' | 'USER';
+export type RoleProject = 'MANAGER' | 'EDITOR';
 export type ProjectType = 'NER' | 'TRANSLATION';
 export type AnnotationStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+export type ImportStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 // --- Auth ---
 
@@ -26,7 +28,7 @@ export interface UserProfile {
   id: number;
   email: string;
   full_name: string | null;
-  is_admin: boolean;
+  role: GlobalRole;
 }
 
 // --- Project ---
@@ -99,6 +101,12 @@ export interface ProjectMember {
   email: string;
   full_name: string | null;
   role: RoleProject;
+}
+
+// --- Project role (from my-role endpoint) ---
+
+export interface ProjectRoleInfo {
+  role: string;
 }
 
 // --- Task list item ---
@@ -247,8 +255,22 @@ export interface UserListItem {
   id: number;
   email: string;
   full_name: string | null;
-  is_admin: boolean;
+  role: GlobalRole;
   is_active: boolean;
+  created_at: string;
+}
+
+export interface PendingImport {
+  id: number;
+  project_id: number;
+  project_name: string | null;
+  uploaded_by: number;
+  uploader_email: string | null;
+  filename: string;
+  replace_existing: boolean;
+  status: ImportStatus;
+  task_count: number;
+  review_note: string | null;
   created_at: string;
 }
 

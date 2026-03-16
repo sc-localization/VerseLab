@@ -4,8 +4,8 @@ from sqlalchemy import select
 import json
 
 from .. import schemas, models, database, security
-from ..permissions import RoleChecker, AdminRequired
-from ..models import RoleProject
+from ..permissions import RequireAdmin, RequireProjectMember, ProjectPermission
+from ..models import RoleProject, GlobalRole, ImportStatus
 from ..config import settings
 from ..middleware.audit import log_audit
 
@@ -21,7 +21,7 @@ async def list_projects(
     db: AsyncSession = Depends(database.get_db),
 ):
     """List projects. Admin sees all; others see only assigned projects."""
-    if user.is_admin:
+    if user.role == GlobalRole.ADMIN:
         result = await db.execute(select(models.Project))
         return result.scalars().all()
 
@@ -38,7 +38,7 @@ async def list_projects(
 async def create_project(
     data: schemas.ProjectCreate,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Create a project. Admin only."""
@@ -49,6 +49,8 @@ async def create_project(
         config=data.config or {},
     )
     db.add(project)
+    await db.flush()
+
     await db.commit()
     await db.refresh(project)
     background_tasks.add_task(
@@ -60,7 +62,7 @@ async def create_project(
 @router.get("/{project_id}", response_model=schemas.ProjectResponse)
 async def get_project(
     project_id: int,
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
     db: AsyncSession = Depends(database.get_db),
 ):
     project = await db.get(models.Project, project_id)
@@ -73,9 +75,7 @@ async def get_project(
 async def update_project(
     project_id: int,
     data: schemas.ProjectUpdate,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     project = await db.get(models.Project, project_id)
@@ -94,7 +94,7 @@ async def update_project(
 async def delete_project(
     project_id: int,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(AdminRequired()),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Delete a project and all its tasks/annotations. Admin only."""
@@ -109,15 +109,43 @@ async def delete_project(
     )
 
 
+# --- MY ROLE ---
+
+
+@router.get("/{project_id}/my-role", response_model=schemas.ProjectRoleResponse)
+async def get_my_project_role(
+    project_id: int,
+    user: models.User = Depends(security.get_current_user),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Get the current user's role in a project."""
+    project = await db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    if user.role == GlobalRole.ADMIN:
+        return schemas.ProjectRoleResponse(role="ADMIN")
+
+    result = await db.execute(
+        select(models.ProjectMember).where(
+            models.ProjectMember.user_id == user.id,
+            models.ProjectMember.project_id == project_id,
+        )
+    )
+    member = result.scalar_one_or_none()
+    if not member:
+        raise HTTPException(403, "Not a member of this project")
+
+    return schemas.ProjectRoleResponse(role=member.role)
+
+
 # --- PROJECT MEMBERS ---
 
 
 @router.get("/{project_id}/members", response_model=list[schemas.ProjectMemberResponse])
 async def list_project_members(
     project_id: int,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     result = await db.execute(
@@ -142,22 +170,22 @@ async def add_project_member(
     project_id: int,
     data: schemas.ProjectMemberAdd,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Add a user to a project with a role."""
+    # Only ADMIN can assign MANAGER role
+    if data.role == RoleProject.MANAGER and user.role != GlobalRole.ADMIN:
+        raise HTTPException(403, "Only admin can assign MANAGER role")
+
     project = await db.get(models.Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found")
 
-    # Check target user exists
     target_user = await db.get(models.User, data.user_id)
     if not target_user:
         raise HTTPException(400, "User not found")
 
-    # Check not already in project
     existing = await db.execute(
         select(models.ProjectMember).where(
             models.ProjectMember.user_id == data.user_id,
@@ -194,12 +222,18 @@ async def update_project_member(
     user_id: int,
     data: schemas.ProjectMemberUpdate,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Update a project member's role."""
+    # Anti-self-modification
+    if user.id == user_id:
+        raise HTTPException(403, "Cannot change your own project role")
+
+    # Only ADMIN can assign MANAGER role
+    if data.role == RoleProject.MANAGER and user.role != GlobalRole.ADMIN:
+        raise HTTPException(403, "Only admin can assign MANAGER role")
+
     result = await db.execute(
         select(models.ProjectMember).where(
             models.ProjectMember.user_id == user_id,
@@ -232,11 +266,13 @@ async def remove_project_member(
     project_id: int,
     user_id: int,
     background_tasks: BackgroundTasks,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
+    # Anti-self-removal
+    if user.id == user_id:
+        raise HTTPException(400, "Cannot remove yourself from a project")
+
     result = await db.execute(
         select(models.ProjectMember).where(
             models.ProjectMember.user_id == user_id,
@@ -259,9 +295,7 @@ async def remove_project_member(
 async def import_preview(
     project_id: int,
     file: UploadFile = File(...),
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Preview import without committing: returns count, sample tasks, and entities count."""
@@ -331,51 +365,16 @@ async def import_preview(
     }
 
 
-# --- IMPORT DATA ---
-@router.post("/{project_id}/import", status_code=201)
-async def import_data(
-    project_id: int,
-    background_tasks: BackgroundTasks,
-    replace: bool = False,
-    file: UploadFile = File(...),
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
-    db: AsyncSession = Depends(database.get_db),
-):
-    project = await db.get(models.Project, project_id)
-    if not project:
-        raise HTTPException(404, "Project not found")
-
-    # File upload validation
-    allowed_types = {
-        "application/json", "text/plain", "text/csv",
-        "application/octet-stream",  # common for .ini files
-    }
-    if file.content_type and file.content_type not in allowed_types:
-        raise HTTPException(400, f"Unsupported file type: {file.content_type}")
-
-    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
-    content = await file.read()
-    if len(content) > max_bytes:
-        raise HTTPException(400, f"File too large. Maximum size is {settings.MAX_UPLOAD_SIZE_MB}MB")
-
-    if replace:
-        from sqlalchemy import delete as sa_delete
-        await db.execute(
-            sa_delete(models.Task).where(models.Task.project_id == project_id)
-        )
-    tasks_to_add = []
-
+# --- Helper: process import data ---
+def _parse_import_file(content: bytes, project_type: str, project_id: int) -> list[models.Task]:
+    """Parse file content and return Task objects."""
     def _decode(raw: bytes) -> str:
-        """Decode with utf-8-sig first, fallback to latin-1."""
         try:
             return raw.decode("utf-8-sig")
         except UnicodeDecodeError:
             return raw.decode("latin-1")
 
     def _parse_ini_lines(text: str) -> list[tuple[str, str]]:
-        """Parse INI key=value pairs, matching VerseBridge logic."""
         pairs = []
         for line in text.splitlines():
             line = line.strip()
@@ -386,43 +385,109 @@ async def import_data(
                 pairs.append((key.strip(), value.strip()))
         return pairs
 
-    try:
-        if project.type == "NER":
-            text_content = _decode(content)
-            # Try JSON first
-            try:
-                data = json.loads(text_content)
-                if not isinstance(data, list):
-                    raise ValueError("Expected list of objects")
-                for item in data:
-                    tasks_to_add.append(
-                        models.Task(
-                            project_id=project_id,
-                            data={"text": item.get("text"), "original_id": item.get("id")},
-                        )
-                    )
-            except (json.JSONDecodeError, ValueError):
-                # Fallback: parse as INI — each value becomes a text to annotate
-                pairs = _parse_ini_lines(text_content)
-                if not pairs:
-                    raise ValueError("File is neither valid JSON nor INI")
-                for key, value in pairs:
-                    tasks_to_add.append(
-                        models.Task(
-                            project_id=project_id,
-                            data={"text": value, "original_id": key},
-                        )
-                    )
+    tasks_to_add = []
 
-        elif project.type == "TRANSLATION":
-            text_content = _decode(content)
-            for key, value in _parse_ini_lines(text_content):
+    if project_type == "NER":
+        text_content = _decode(content)
+        try:
+            data = json.loads(text_content)
+            if not isinstance(data, list):
+                raise ValueError("Expected list of objects")
+            for item in data:
                 tasks_to_add.append(
                     models.Task(
                         project_id=project_id,
-                        data={"source": value, "key": key},
+                        data={"text": item.get("text"), "original_id": item.get("id")},
                     )
                 )
+        except (json.JSONDecodeError, ValueError):
+            pairs = _parse_ini_lines(text_content)
+            if not pairs:
+                raise ValueError("File is neither valid JSON nor INI")
+            for key, value in pairs:
+                tasks_to_add.append(
+                    models.Task(
+                        project_id=project_id,
+                        data={"text": value, "original_id": key},
+                    )
+                )
+
+    elif project_type == "TRANSLATION":
+        text_content = _decode(content)
+        for key, value in _parse_ini_lines(text_content):
+            tasks_to_add.append(
+                models.Task(
+                    project_id=project_id,
+                    data={"source": value, "key": key},
+                )
+            )
+
+    return tasks_to_add
+
+
+# --- IMPORT DATA ---
+@router.post("/{project_id}/import", status_code=201)
+async def import_data(
+    project_id: int,
+    background_tasks: BackgroundTasks,
+    replace: bool = False,
+    file: UploadFile = File(...),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
+    db: AsyncSession = Depends(database.get_db),
+):
+    project = await db.get(models.Project, project_id)
+    if not project:
+        raise HTTPException(404, "Project not found")
+
+    # File upload validation
+    allowed_types = {
+        "application/json", "text/plain", "text/csv",
+        "application/octet-stream",
+    }
+    if file.content_type and file.content_type not in allowed_types:
+        raise HTTPException(400, f"Unsupported file type: {file.content_type}")
+
+    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+    content = await file.read()
+    if len(content) > max_bytes:
+        raise HTTPException(400, f"File too large. Maximum size is {settings.MAX_UPLOAD_SIZE_MB}MB")
+
+    # Non-admin MANAGER creates a pending import for admin approval
+    if user.role != GlobalRole.ADMIN:
+        try:
+            tasks = _parse_import_file(content, project.type, project_id)
+            task_count = len(tasks)
+        except Exception as e:
+            raise HTTPException(400, f"Failed to parse file: {str(e)}")
+
+        pending = models.PendingImport(
+            project_id=project_id,
+            uploaded_by=user.id,
+            filename=file.filename or "unknown",
+            file_data=content,
+            replace_existing=replace,
+            status=ImportStatus.PENDING,
+            task_count=task_count,
+        )
+        db.add(pending)
+        await db.commit()
+        await db.refresh(pending)
+
+        background_tasks.add_task(
+            log_audit, user.id, "import_pending", "project", project_id,
+            {"count": task_count, "filename": file.filename, "pending_import_id": pending.id},
+        )
+        return {"status": "pending_approval", "count": task_count, "pending_import_id": pending.id}
+
+    # Admin imports directly
+    if replace:
+        from sqlalchemy import delete as sa_delete
+        await db.execute(
+            sa_delete(models.Task).where(models.Task.project_id == project_id)
+        )
+
+    try:
+        tasks_to_add = _parse_import_file(content, project.type, project_id)
     except Exception as e:
         raise HTTPException(400, f"Failed to parse file: {str(e)}")
 
@@ -435,6 +500,95 @@ async def import_data(
     return {"status": "success", "count": len(tasks_to_add)}
 
 
+# --- PENDING IMPORTS ---
+
+@router.get("/pending-imports", response_model=list[schemas.PendingImportResponse])
+async def list_pending_imports(
+    user: models.User = Depends(RequireAdmin()),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """List all pending imports. Admin only."""
+    result = await db.execute(
+        select(models.PendingImport, models.User, models.Project)
+        .join(models.User, models.PendingImport.uploaded_by == models.User.id)
+        .join(models.Project, models.PendingImport.project_id == models.Project.id)
+        .where(models.PendingImport.status == ImportStatus.PENDING)
+        .order_by(models.PendingImport.created_at.desc())
+    )
+    rows = result.all()
+    return [
+        schemas.PendingImportResponse(
+            id=pi.id,
+            project_id=pi.project_id,
+            project_name=proj.name,
+            uploaded_by=pi.uploaded_by,
+            uploader_email=u.email,
+            filename=pi.filename,
+            replace_existing=pi.replace_existing,
+            status=pi.status,
+            task_count=pi.task_count,
+            review_note=pi.review_note,
+            created_at=pi.created_at,
+        )
+        for pi, u, proj in rows
+    ]
+
+
+@router.post("/pending-imports/{import_id}/review")
+async def review_pending_import(
+    import_id: int,
+    review: schemas.PendingImportReview,
+    background_tasks: BackgroundTasks,
+    user: models.User = Depends(RequireAdmin()),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Approve or reject a pending import. Admin only."""
+    pending = await db.get(models.PendingImport, import_id)
+    if not pending:
+        raise HTTPException(404, "Pending import not found")
+    if pending.status != ImportStatus.PENDING:
+        raise HTTPException(400, "Import already reviewed")
+
+    if review.status not in (ImportStatus.APPROVED, ImportStatus.REJECTED):
+        raise HTTPException(400, "Status must be APPROVED or REJECTED")
+
+    pending.status = review.status
+    pending.reviewed_by = user.id
+    pending.review_note = review.review_note
+
+    if review.status == ImportStatus.APPROVED:
+        project = await db.get(models.Project, pending.project_id)
+        if not project:
+            raise HTTPException(404, "Project not found")
+
+        if pending.replace_existing:
+            from sqlalchemy import delete as sa_delete
+            await db.execute(
+                sa_delete(models.Task).where(models.Task.project_id == pending.project_id)
+            )
+
+        try:
+            tasks_to_add = _parse_import_file(pending.file_data, project.type, pending.project_id)
+        except Exception as e:
+            raise HTTPException(400, f"Failed to parse file: {str(e)}")
+
+        db.add_all(tasks_to_add)
+        pending.task_count = len(tasks_to_add)
+
+        background_tasks.add_task(
+            log_audit, user.id, "import_approved", "project", pending.project_id,
+            {"count": len(tasks_to_add), "filename": pending.filename, "pending_import_id": pending.id},
+        )
+    else:
+        background_tasks.add_task(
+            log_audit, user.id, "import_rejected", "project", pending.project_id,
+            {"filename": pending.filename, "pending_import_id": pending.id, "reason": review.review_note},
+        )
+
+    await db.commit()
+    return {"status": review.status, "task_count": pending.task_count}
+
+
 # --- EXPORT DATA (VERSEBRIDGE FORMAT) ---
 @router.get("/{project_id}/export")
 async def export_data(
@@ -442,9 +596,7 @@ async def export_data(
     background_tasks: BackgroundTasks,
     format: str = "json",
     language: str = Query("en", description="Target language code for translation export"),
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     stmt = (

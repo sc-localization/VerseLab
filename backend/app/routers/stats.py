@@ -4,8 +4,8 @@ from sqlalchemy import select, func
 from cachetools import TTLCache
 
 from .. import schemas, models, database, security
-from ..permissions import RoleChecker
-from ..models import RoleProject, AnnotationStatus
+from ..permissions import RequireProjectMember, RequireAdmin, ProjectPermission
+from ..models import AnnotationStatus
 
 router = APIRouter()
 
@@ -16,7 +16,7 @@ _stats_cache: TTLCache = TTLCache(maxsize=128, ttl=60)
 @router.get("/projects/{project_id}/stats", response_model=schemas.ProjectStatsResponse)
 async def project_stats(
     project_id: int,
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
     db: AsyncSession = Depends(database.get_db),
 ):
     cache_key = f"project_stats_{project_id}"
@@ -31,7 +31,6 @@ async def project_stats(
         select(func.count()).select_from(models.Task).where(models.Task.project_id == project_id)
     )).scalar() or 0
 
-    # Tasks with at least one annotation
     annotated_tasks = (await db.execute(
         select(func.count(func.distinct(models.Annotation.task_id)))
         .join(models.Task, models.Annotation.task_id == models.Task.id)
@@ -92,16 +91,13 @@ async def project_stats(
 @router.get("/projects/{project_id}/annotator-stats", response_model=list[schemas.AnnotatorStatsItem])
 async def annotator_stats(
     project_id: int,
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
     db: AsyncSession = Depends(database.get_db),
 ):
     cache_key = f"annotator_stats_{project_id}"
     if cache_key in _stats_cache:
         return _stats_cache[cache_key]
 
-    # Get all annotations for this project grouped by user
     query = (
         select(
             models.Annotation.user_id,
@@ -140,7 +136,7 @@ async def annotator_stats(
 @router.get("/projects/{project_id}/stats/timeline")
 async def stats_timeline(
     project_id: int,
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Annotation activity over time (daily counts for last 30 days)."""
@@ -179,7 +175,7 @@ async def stats_timeline(
 @router.get("/projects/{project_id}/stats/labels")
 async def stats_labels(
     project_id: int,
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
     db: AsyncSession = Depends(database.get_db),
 ):
     """Per-label entity counts for NER projects."""
@@ -189,7 +185,6 @@ async def stats_labels(
     if project.type != "NER":
         return []
 
-    # Get all approved annotations and count entities by label
     query = (
         select(models.Annotation.result)
         .join(models.Task, models.Annotation.task_id == models.Task.id)
@@ -214,7 +209,7 @@ async def stats_labels(
 
 @router.get("/overview-stats", response_model=schemas.OverviewStatsResponse)
 async def overview_stats(
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireAdmin()),
     db: AsyncSession = Depends(database.get_db),
 ):
     cache_key = "overview_stats"

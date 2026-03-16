@@ -26,6 +26,45 @@ async def lifespan(app: FastAPI):
     logger.info("starting_up")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+        # Migrate is_admin -> role column
+        def _migrate_is_admin(connection):
+            from sqlalchemy import inspect, text
+            inspector = inspect(connection)
+            columns = [c["name"] for c in inspector.get_columns("users")]
+            if "is_admin" in columns and "role" not in columns:
+                connection.execute(text(
+                    "ALTER TABLE users ADD COLUMN role VARCHAR DEFAULT 'USER'"
+                ))
+                connection.execute(text(
+                    "UPDATE users SET role = 'ADMIN' WHERE is_admin = true"
+                ))
+                connection.execute(text(
+                    "ALTER TABLE users DROP COLUMN is_admin"
+                ))
+            elif "is_admin" in columns and "role" in columns:
+                # Both exist (partial migration) - migrate data and drop old
+                connection.execute(text(
+                    "UPDATE users SET role = 'ADMIN' WHERE is_admin = true AND role = 'USER'"
+                ))
+                connection.execute(text(
+                    "ALTER TABLE users DROP COLUMN is_admin"
+                ))
+
+        await conn.run_sync(_migrate_is_admin)
+
+        # Migrate RBAC v2: GlobalRole.MANAGER → USER, RoleProject.MEMBER → EDITOR
+        def _migrate_rbac_v2(connection):
+            from sqlalchemy import text
+            connection.execute(text(
+                "UPDATE users SET role = 'USER' WHERE role = 'MANAGER'"
+            ))
+            connection.execute(text(
+                "UPDATE project_members SET role = 'EDITOR' WHERE role = 'MEMBER'"
+            ))
+
+        await conn.run_sync(_migrate_rbac_v2)
+
     yield
     logger.info("shutting_down")
 

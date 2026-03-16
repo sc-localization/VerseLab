@@ -4,6 +4,7 @@ import Dashboard from '../pages/Dashboard';
 import Workspace from '../pages/Workspace';
 import ProtectedRoute from './ProtectedRoute';
 import AdminRoute from './AdminRoute';
+import ProjectRoute from './ProjectRoute';
 import ProjectSettings from '../pages/ProjectSettings';
 import Profile from '../pages/Profile';
 import MembersManagement from '../pages/admin/MembersManagement';
@@ -23,12 +24,20 @@ const router = createBrowserRouter([
       { path: '/', element: <Navigate to="/dashboard" replace /> },
       { path: '/dashboard', element: <Dashboard /> },
       { path: '/profile', element: <Profile /> },
-      { path: '/projects/:projectId/workspace', element: <Workspace /> },
-      { path: '/projects/:projectId/settings', element: <ProjectSettings /> },
-      { path: '/projects/:projectId/tasks', element: <TaskBrowser /> },
-      { path: '/projects/:projectId/stats', element: <ProjectStats /> },
-      { path: '/projects/:projectId/glossary', element: <ProjectGlossary /> },
-      { path: '/projects/:projectId/review', element: <ProjectReview /> },
+
+      // Project-scoped routes (wrapped with ProjectRoute for role checking)
+      {
+        path: '/projects/:projectId',
+        element: <ProjectRoute />,
+        children: [
+          { path: 'workspace', element: <Workspace /> },
+          { path: 'settings', element: <ProjectSettings /> },
+          { path: 'tasks', element: <TaskBrowser /> },
+          { path: 'stats', element: <ProjectStats /> },
+          { path: 'glossary', element: <ProjectGlossary /> },
+          { path: 'review', element: <ProjectReview /> },
+        ],
+      },
 
       // Admin routes
       {
