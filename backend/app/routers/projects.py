@@ -15,23 +15,43 @@ router = APIRouter()
 # --- CRUD ---
 
 
-@router.get("", response_model=list[schemas.ProjectResponse])
+@router.get("", response_model=list[schemas.ProjectListResponse])
 async def list_projects(
     user: models.User = Depends(security.get_current_user),
     db: AsyncSession = Depends(database.get_db),
 ):
-    """List projects. Admin sees all; others see only assigned projects."""
+    """List projects. Admin sees all; others see only assigned projects.
+    Includes caller's project role as my_role."""
     if user.role == GlobalRole.ADMIN:
         result = await db.execute(select(models.Project))
-        return result.scalars().all()
+        projects = result.scalars().all()
+        # Fetch admin's project roles (they may also be a member)
+        memberships = await db.execute(
+            select(models.ProjectMember.project_id, models.ProjectMember.role)
+            .where(models.ProjectMember.user_id == user.id)
+        )
+        role_map = {pid: role for pid, role in memberships.all()}
+        return [
+            schemas.ProjectListResponse(
+                **schemas.ProjectResponse.model_validate(p).model_dump(),
+                my_role=role_map.get(p.id),
+            )
+            for p in projects
+        ]
 
     # Non-admin: only projects they're a member of
     result = await db.execute(
-        select(models.Project)
+        select(models.Project, models.ProjectMember.role)
         .join(models.ProjectMember, models.Project.id == models.ProjectMember.project_id)
         .where(models.ProjectMember.user_id == user.id)
     )
-    return result.scalars().all()
+    return [
+        schemas.ProjectListResponse(
+            **schemas.ProjectResponse.model_validate(p).model_dump(),
+            my_role=role,
+        )
+        for p, role in result.all()
+    ]
 
 
 @router.post("", response_model=schemas.ProjectResponse, status_code=201)

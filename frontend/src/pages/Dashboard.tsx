@@ -313,16 +313,20 @@ const Dashboard: React.FC = observer(() => {
                       >
                         Stats
                       </Button>,
-                      <Button
-                        key="settings"
-                        type="link"
-                        icon={<SettingOutlined />}
-                        onClick={() =>
-                          navigate(`/projects/${project.id}/settings`)
-                        }
-                      >
-                        Settings
-                      </Button>,
+                      ...(authStore.isAdmin || project.my_role === 'MANAGER'
+                        ? [
+                            <Button
+                              key="settings"
+                              type="link"
+                              icon={<SettingOutlined />}
+                              onClick={() =>
+                                navigate(`/projects/${project.id}/settings`)
+                              }
+                            >
+                              Settings
+                            </Button>,
+                          ]
+                        : []),
                     ]}
                   >
                     <Card.Meta

@@ -47,6 +47,7 @@ export interface Project {
   created_by: number;
   config: ProjectConfig;
   created_at: string;
+  my_role?: RoleProject | null;
 }
 
 // --- Task ---

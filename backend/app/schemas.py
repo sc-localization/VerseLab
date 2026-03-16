@@ -58,6 +58,11 @@ class ProjectResponse(BaseModel):
         from_attributes = True
 
 
+class ProjectListResponse(ProjectResponse):
+    """ProjectResponse + caller's role in the project (None for admins without membership)."""
+    my_role: Optional[str] = None
+
+
 class ProjectUpdate(BaseModel):
     name: Optional[str] = None
     config: Optional[dict] = None
