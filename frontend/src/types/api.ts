@@ -81,9 +81,7 @@ export interface NEREntity {
 
 export type NERAnnotationResult = NEREntity[];
 export type TranslationAnnotationResult = Record<string, string>;
-export type AnnotationResult =
-  | NERAnnotationResult
-  | TranslationAnnotationResult;
+
 
 // --- Invitation ---
 
@@ -343,23 +341,7 @@ export function isProject(data: unknown): data is Project {
   );
 }
 
-export function isTask(data: unknown): data is Task {
-  if (typeof data !== 'object' || data === null) return false;
-  const d = data as Record<string, unknown>;
-  return (
-    typeof d.id === 'number' && typeof d.data === 'object' && d.data !== null
-  );
-}
 
-export function isNERTaskData(data: TaskData): data is NERTaskData {
-  return 'text' in data;
-}
-
-export function isTranslationTaskData(
-  data: TaskData
-): data is TranslationTaskData {
-  return 'source' in data;
-}
 
 // --- User-facing error mapper ---
 

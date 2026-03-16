@@ -4,10 +4,6 @@ from typing import Optional
 from .models import RoleProject, AnnotationStatus, GlobalRole, ImportStatus
 
 
-class UserCreate(BaseModel):
-    email: EmailStr
-    password: str
-    full_name: str
 
 
 class UserCreateWithToken(BaseModel):
@@ -25,9 +21,6 @@ class SetupCreate(BaseModel):
     full_name: str
 
 
-class Token(BaseModel):
-    access_token: str
-    token_type: str
 
 
 class TokenPairResponse(BaseModel):
@@ -68,8 +61,6 @@ class ProjectUpdate(BaseModel):
     config: Optional[dict] = None
 
 
-class TaskCreate(BaseModel):
-    data: dict
 
 
 class TaskResponse(BaseModel):
