@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
@@ -39,7 +39,7 @@ async def create_invitation(
     invitation = models.Invitation(
         email=data.email,
         token=str(uuid.uuid4()),
-        expires_at=datetime.utcnow() + timedelta(days=7),
+        expires_at=datetime.now(timezone.utc)+ timedelta(days=7),
     )
     db.add(invitation)
     await db.commit()
@@ -96,7 +96,7 @@ async def regenerate_invitation(
         raise HTTPException(400, "Cannot regenerate a used invitation")
 
     invitation.token = str(uuid.uuid4())
-    invitation.expires_at = datetime.utcnow() + timedelta(days=7)
+    invitation.expires_at = datetime.now(timezone.utc) + timedelta(days=7)  
     await db.commit()
     await db.refresh(invitation)
 
