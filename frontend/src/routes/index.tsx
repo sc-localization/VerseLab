@@ -14,6 +14,7 @@ import TaskBrowser from '../pages/TaskBrowser';
 import ProjectStats from '../pages/ProjectStats';
 import ProjectGlossary from '../pages/ProjectGlossary';
 import ProjectReview from '../pages/ProjectReview';
+import ManagerRoute from './ManagerRoute';
 
 const router = createBrowserRouter([
   { path: '/auth', element: <Auth /> },
@@ -31,11 +32,17 @@ const router = createBrowserRouter([
         element: <ProjectRoute />,
         children: [
           { path: 'workspace', element: <Workspace /> },
-          { path: 'settings', element: <ProjectSettings /> },
           { path: 'tasks', element: <TaskBrowser /> },
           { path: 'stats', element: <ProjectStats /> },
           { path: 'glossary', element: <ProjectGlossary /> },
-          { path: 'review', element: <ProjectReview /> },
+          // Manager-only routes (settings, review)
+          {
+            element: <ManagerRoute />,
+            children: [
+              { path: 'settings', element: <ProjectSettings /> },
+              { path: 'review', element: <ProjectReview /> },
+            ],
+          },
         ],
       },
 

@@ -63,6 +63,7 @@ const ProjectSettings: React.FC = observer(() => {
   const { message, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const { isManager: isProjectManager } = useProjectRole();
+  const canManage = isProjectManager || authStore.isAdmin;
   const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [replaceOnImport, setReplaceOnImport] = useState(false);
@@ -325,6 +326,7 @@ const ProjectSettings: React.FC = observer(() => {
                   <Select
                     size="small"
                     showSearch
+                    disabled={!canManage}
                     value={project?.config?.source_language || 'en'}
                     style={{ width: 200 }}
                     onChange={(val) =>
@@ -347,6 +349,7 @@ const ProjectSettings: React.FC = observer(() => {
                     size="small"
                     mode="multiple"
                     showSearch
+                    disabled={!canManage}
                     value={project?.config?.target_languages || []}
                     style={{ width: '100%' }}
                     placeholder="Select target languages"
@@ -380,6 +383,7 @@ const ProjectSettings: React.FC = observer(() => {
                 type="number"
                 min={0}
                 max={50}
+                disabled={!canManage}
                 value={project?.config?.auto_approve_threshold ?? 0}
                 onChange={(e) =>
                   setAutoApproveThreshold(parseInt(e.target.value) || 0)
@@ -393,6 +397,7 @@ const ProjectSettings: React.FC = observer(() => {
               <Button
                 size="small"
                 type="primary"
+                disabled={!canManage}
                 onClick={() =>
                   updateProjectConfig({
                     ...project?.config,
@@ -408,24 +413,26 @@ const ProjectSettings: React.FC = observer(() => {
           {/* Label config (NER projects) */}
           {project?.type === 'NER' && (
             <Card title="NER Labels" style={{ flex: 1, minWidth: 300 }}>
-              <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
-                <Input
-                  size="small"
-                  placeholder="New label..."
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  onPressEnter={handleAddLabel}
-                  style={{ width: 160 }}
-                />
-                <Button
-                  size="small"
-                  type="primary"
-                  icon={<PlusOutlined />}
-                  onClick={handleAddLabel}
-                >
-                  Add
-                </Button>
-              </div>
+              {canManage && (
+                <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
+                  <Input
+                    size="small"
+                    placeholder="New label..."
+                    value={newLabel}
+                    onChange={(e) => setNewLabel(e.target.value)}
+                    onPressEnter={handleAddLabel}
+                    style={{ width: 160 }}
+                  />
+                  <Button
+                    size="small"
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={handleAddLabel}
+                  >
+                    Add
+                  </Button>
+                </div>
+              )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {(project?.config?.labels || []).map(
                   (label: string, idx: number) => (
@@ -449,36 +456,42 @@ const ProjectSettings: React.FC = observer(() => {
                       >
                         Hotkey: {idx + 1 <= 9 ? idx + 1 : '-'}
                       </Typography.Text>
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<ArrowUpOutlined style={{ fontSize: 10 }} />}
-                        onClick={() => handleMoveLabel(label, 'up')}
-                        disabled={idx === 0}
-                        style={{ width: 24, height: 24, minWidth: 24 }}
-                      />
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<ArrowDownOutlined style={{ fontSize: 10 }} />}
-                        onClick={() => handleMoveLabel(label, 'down')}
-                        disabled={
-                          idx === (project?.config?.labels || []).length - 1
-                        }
-                        style={{ width: 24, height: 24, minWidth: 24 }}
-                      />
-                      <Popconfirm
-                        title={`Remove ${label}?`}
-                        onConfirm={() => handleRemoveLabel(label)}
-                      >
-                        <Button
-                          type="text"
-                          size="small"
-                          danger
-                          icon={<DeleteOutlined style={{ fontSize: 10 }} />}
-                          style={{ width: 24, height: 24, minWidth: 24 }}
-                        />
-                      </Popconfirm>
+                      {canManage && (
+                        <>
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={<ArrowUpOutlined style={{ fontSize: 10 }} />}
+                            onClick={() => handleMoveLabel(label, 'up')}
+                            disabled={idx === 0}
+                            style={{ width: 24, height: 24, minWidth: 24 }}
+                          />
+                          <Button
+                            type="text"
+                            size="small"
+                            icon={
+                              <ArrowDownOutlined style={{ fontSize: 10 }} />
+                            }
+                            onClick={() => handleMoveLabel(label, 'down')}
+                            disabled={
+                              idx === (project?.config?.labels || []).length - 1
+                            }
+                            style={{ width: 24, height: 24, minWidth: 24 }}
+                          />
+                          <Popconfirm
+                            title={`Remove ${label}?`}
+                            onConfirm={() => handleRemoveLabel(label)}
+                          >
+                            <Button
+                              type="text"
+                              size="small"
+                              danger
+                              icon={<DeleteOutlined style={{ fontSize: 10 }} />}
+                              style={{ width: 24, height: 24, minWidth: 24 }}
+                            />
+                          </Popconfirm>
+                        </>
+                      )}
                     </div>
                   )
                 )}
@@ -494,284 +507,311 @@ const ProjectSettings: React.FC = observer(() => {
       ),
     },
 
-    // --- Import/Export ---
-    {
-      key: 'import-export',
-      label: 'Import / Export',
-      children: (
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <Card title="Import Data" style={{ flex: 1, minWidth: 300 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', marginBottom: 16 }}
-            >
-              Upload INI files for Translation or JSON for NER.
-            </Typography.Text>
-            {isProjectManager && !authStore.isAdmin && (
-              <Typography.Text
-                type="warning"
-                style={{ display: 'block', marginBottom: 16, fontSize: 13 }}
-              >
-                Note: As a Manager, your imports will require admin approval
-                before being applied.
-              </Typography.Text>
-            )}
-            <Checkbox
-              checked={replaceOnImport}
-              onChange={(e) => setReplaceOnImport(e.target.checked)}
-              style={{ marginBottom: 12 }}
-            >
-              Replace existing tasks
-            </Checkbox>
-            <Upload.Dragger
-              beforeUpload={handleFilePreview}
-              showUploadList={false}
-              disabled={uploading}
-            >
-              <p className="ant-upload-drag-icon">
-                <CloudUploadOutlined />
-              </p>
-              <p className="ant-upload-text">Click or drag file to upload</p>
-            </Upload.Dragger>
-            {uploading && (
-              <Progress
-                percent={50}
-                status="active"
-                style={{ marginTop: 16 }}
-              />
-            )}
-
-            {/* Import preview */}
-            <Modal
-              title="Import Preview"
-              open={!!importPreview}
-              onCancel={() => {
-                setImportPreview(null);
-                setPendingFile(null);
-              }}
-              onOk={handleConfirmImport}
-              okText={`Import ${importPreview?.total_tasks || 0} tasks`}
-              confirmLoading={uploading}
-            >
-              {importPreview && (
-                <div>
+    // --- Import/Export (Manager/Admin only) ---
+    ...(canManage
+      ? [
+          {
+            key: 'import-export',
+            label: 'Import / Export',
+            children: (
+              <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                <Card title="Import Data" style={{ flex: 1, minWidth: 300 }}>
                   <Typography.Text
                     type="secondary"
-                    style={{ display: 'block', marginBottom: 8 }}
+                    style={{ display: 'block', marginBottom: 16 }}
                   >
-                    File: {importPreview.filename}
+                    Upload INI files for Translation or JSON for NER.
                   </Typography.Text>
-                  <Space
-                    direction="vertical"
-                    style={{ width: '100%', marginBottom: 16 }}
-                  >
-                    <Typography.Text>
-                      <strong>{importPreview.total_tasks}</strong> tasks found
+                  {isProjectManager && !authStore.isAdmin && (
+                    <Typography.Text
+                      type="warning"
+                      style={{
+                        display: 'block',
+                        marginBottom: 16,
+                        fontSize: 13,
+                      }}
+                    >
+                      Note: As a Manager, your imports will require admin
+                      approval before being applied.
                     </Typography.Text>
-                    {importPreview.with_entities > 0 && (
-                      <Typography.Text>
-                        {importPreview.with_entities} tasks with entities (
-                        {importPreview.entities_count} total)
-                      </Typography.Text>
-                    )}
-                  </Space>
-                  <Typography.Text
-                    type="secondary"
-                    style={{ display: 'block', marginBottom: 4, fontSize: 12 }}
-                  >
-                    Sample (first {Math.min(10, importPreview.sample.length)}):
-                  </Typography.Text>
-                  <div style={{ maxHeight: 200, overflow: 'auto' }}>
-                    {importPreview.sample.map((s, i) => (
-                      <div
-                        key={i}
-                        style={{
-                          padding: '4px 0',
-                          borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
-                          fontSize: 12,
-                        }}
-                      >
-                        {s.id && (
-                          <Tag
-                            style={{
-                              fontSize: 10,
-                              padding: '0 4px',
-                              margin: '0 4px 0 0',
-                            }}
-                          >
-                            {s.id}
-                          </Tag>
-                        )}
-                        {s.key && (
-                          <Tag
-                            style={{
-                              fontSize: 10,
-                              padding: '0 4px',
-                              margin: '0 4px 0 0',
-                            }}
-                          >
-                            {s.key}
-                          </Tag>
-                        )}
-                        <Typography.Text ellipsis style={{ fontSize: 12 }}>
-                          {s.text}
-                        </Typography.Text>
-                        {(s.entities_count ?? 0) > 0 && (
-                          <Tag
-                            color="blue"
-                            style={{ fontSize: 10, marginLeft: 4 }}
-                          >
-                            {s.entities_count} entities
-                          </Tag>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  )}
                   <Checkbox
                     checked={replaceOnImport}
                     onChange={(e) => setReplaceOnImport(e.target.checked)}
-                    style={{ marginTop: 12 }}
+                    style={{ marginBottom: 12 }}
                   >
                     Replace existing tasks
                   </Checkbox>
-                </div>
-              )}
-            </Modal>
-          </Card>
-          <Card title="Export Data" style={{ flex: 1, minWidth: 300 }}>
-            <Typography.Text
-              type="secondary"
-              style={{ display: 'block', marginBottom: 16 }}
-            >
-              Download approved annotations for VerseBridge training.
-            </Typography.Text>
-            <Space>
-              <Button
-                icon={<DownloadOutlined />}
-                onClick={() => handleExport('json')}
-              >
-                JSON (NER)
-              </Button>
-              <Button
-                icon={<DownloadOutlined />}
-                onClick={() => handleExport('ini')}
-              >
-                INI (Trans)
-              </Button>
-            </Space>
-          </Card>
-        </div>
-      ),
-    },
-
-    // --- Members ---
-    {
-      key: 'members',
-      label: 'Members',
-      children: (
-        <>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              marginBottom: 16,
-            }}
-          >
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                fetchUsers();
-                setOpenAddMember(true);
-              }}
-            >
-              Add Member
-            </Button>
-          </div>
-          <Table
-            dataSource={members}
-            rowKey="user_id"
-            loading={membersLoading}
-            pagination={false}
-            columns={[
-              {
-                title: 'Name',
-                dataIndex: 'full_name',
-                render: (v: string) => v || '\u2014',
-              },
-              { title: 'Email', dataIndex: 'email' },
-              {
-                title: 'Role',
-                dataIndex: 'role',
-                render: (_: unknown, record: ProjectMember) => (
-                  <Select
-                    size="small"
-                    value={record.role}
-                    onChange={(value: RoleProject) =>
-                      handleChangeRole(record.user_id, value)
-                    }
-                    style={{ width: 120 }}
+                  <Upload.Dragger
+                    beforeUpload={handleFilePreview}
+                    showUploadList={false}
+                    disabled={uploading}
                   >
-                    <Select.Option value="MANAGER">Manager</Select.Option>
-                    <Select.Option value="EDITOR">Editor</Select.Option>
-                  </Select>
-                ),
-              },
-              {
-                title: '',
-                width: 60,
-                render: (_: unknown, record: ProjectMember) => (
-                  <Popconfirm
-                    title="Remove this member?"
-                    onConfirm={() => handleRemoveMember(record.user_id)}
-                  >
-                    <Button
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      size="small"
+                    <p className="ant-upload-drag-icon">
+                      <CloudUploadOutlined />
+                    </p>
+                    <p className="ant-upload-text">
+                      Click or drag file to upload
+                    </p>
+                  </Upload.Dragger>
+                  {uploading && (
+                    <Progress
+                      percent={50}
+                      status="active"
+                      style={{ marginTop: 16 }}
                     />
-                  </Popconfirm>
-                ),
-              },
-            ]}
-          />
-          <Modal
-            title="Add Project Member"
-            open={openAddMember}
-            onCancel={() => setOpenAddMember(false)}
-            onOk={() => addForm.submit()}
-          >
-            <Form form={addForm} layout="vertical" onFinish={handleAddMember}>
-              <Form.Item
-                name="user_id"
-                label="User"
-                rules={[{ required: true }]}
-              >
-                <Select placeholder="Select user">
-                  {availableUsers.map((u) => (
-                    <Select.Option key={u.id} value={u.id}>
-                      {u.full_name || u.email} ({u.email})
-                    </Select.Option>
-                  ))}
-                </Select>
-              </Form.Item>
-              <Form.Item
-                name="role"
-                label="Role"
-                rules={[{ required: true }]}
-                initialValue="EDITOR"
-              >
-                <Select>
-                  <Select.Option value="MANAGER">Manager</Select.Option>
-                  <Select.Option value="EDITOR">Editor</Select.Option>
-                </Select>
-              </Form.Item>
-            </Form>
-          </Modal>
-        </>
-      ),
-    },
+                  )}
+
+                  {/* Import preview */}
+                  <Modal
+                    title="Import Preview"
+                    open={!!importPreview}
+                    onCancel={() => {
+                      setImportPreview(null);
+                      setPendingFile(null);
+                    }}
+                    onOk={handleConfirmImport}
+                    okText={`Import ${importPreview?.total_tasks || 0} tasks`}
+                    confirmLoading={uploading}
+                  >
+                    {importPreview && (
+                      <div>
+                        <Typography.Text
+                          type="secondary"
+                          style={{ display: 'block', marginBottom: 8 }}
+                        >
+                          File: {importPreview.filename}
+                        </Typography.Text>
+                        <Space
+                          direction="vertical"
+                          style={{ width: '100%', marginBottom: 16 }}
+                        >
+                          <Typography.Text>
+                            <strong>{importPreview.total_tasks}</strong> tasks
+                            found
+                          </Typography.Text>
+                          {importPreview.with_entities > 0 && (
+                            <Typography.Text>
+                              {importPreview.with_entities} tasks with entities
+                              ({importPreview.entities_count} total)
+                            </Typography.Text>
+                          )}
+                        </Space>
+                        <Typography.Text
+                          type="secondary"
+                          style={{
+                            display: 'block',
+                            marginBottom: 4,
+                            fontSize: 12,
+                          }}
+                        >
+                          Sample (first{' '}
+                          {Math.min(10, importPreview.sample.length)}):
+                        </Typography.Text>
+                        <div style={{ maxHeight: 200, overflow: 'auto' }}>
+                          {importPreview.sample.map((s, i) => (
+                            <div
+                              key={i}
+                              style={{
+                                padding: '4px 0',
+                                borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
+                                fontSize: 12,
+                              }}
+                            >
+                              {s.id && (
+                                <Tag
+                                  style={{
+                                    fontSize: 10,
+                                    padding: '0 4px',
+                                    margin: '0 4px 0 0',
+                                  }}
+                                >
+                                  {s.id}
+                                </Tag>
+                              )}
+                              {s.key && (
+                                <Tag
+                                  style={{
+                                    fontSize: 10,
+                                    padding: '0 4px',
+                                    margin: '0 4px 0 0',
+                                  }}
+                                >
+                                  {s.key}
+                                </Tag>
+                              )}
+                              <Typography.Text
+                                ellipsis
+                                style={{ fontSize: 12 }}
+                              >
+                                {s.text}
+                              </Typography.Text>
+                              {(s.entities_count ?? 0) > 0 && (
+                                <Tag
+                                  color="blue"
+                                  style={{ fontSize: 10, marginLeft: 4 }}
+                                >
+                                  {s.entities_count} entities
+                                </Tag>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                        <Checkbox
+                          checked={replaceOnImport}
+                          onChange={(e) => setReplaceOnImport(e.target.checked)}
+                          style={{ marginTop: 12 }}
+                        >
+                          Replace existing tasks
+                        </Checkbox>
+                      </div>
+                    )}
+                  </Modal>
+                </Card>
+                <Card title="Export Data" style={{ flex: 1, minWidth: 300 }}>
+                  <Typography.Text
+                    type="secondary"
+                    style={{ display: 'block', marginBottom: 16 }}
+                  >
+                    Download approved annotations for VerseBridge training.
+                  </Typography.Text>
+                  <Space>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      onClick={() => handleExport('json')}
+                    >
+                      JSON (NER)
+                    </Button>
+                    <Button
+                      icon={<DownloadOutlined />}
+                      onClick={() => handleExport('ini')}
+                    >
+                      INI (Trans)
+                    </Button>
+                  </Space>
+                </Card>
+              </div>
+            ),
+          },
+        ]
+      : []),
+
+    // --- Members (Manager/Admin only) ---
+    ...(canManage
+      ? [
+          {
+            key: 'members',
+            label: 'Members',
+            children: (
+              <>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    marginBottom: 16,
+                  }}
+                >
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                      fetchUsers();
+                      setOpenAddMember(true);
+                    }}
+                  >
+                    Add Member
+                  </Button>
+                </div>
+                <Table
+                  dataSource={members}
+                  rowKey="user_id"
+                  loading={membersLoading}
+                  pagination={false}
+                  columns={[
+                    {
+                      title: 'Name',
+                      dataIndex: 'full_name',
+                      render: (v: string) => v || '\u2014',
+                    },
+                    { title: 'Email', dataIndex: 'email' },
+                    {
+                      title: 'Role',
+                      dataIndex: 'role',
+                      render: (_: unknown, record: ProjectMember) => (
+                        <Select
+                          size="small"
+                          value={record.role}
+                          onChange={(value: RoleProject) =>
+                            handleChangeRole(record.user_id, value)
+                          }
+                          style={{ width: 120 }}
+                        >
+                          <Select.Option value="MANAGER">Manager</Select.Option>
+                          <Select.Option value="EDITOR">Editor</Select.Option>
+                        </Select>
+                      ),
+                    },
+                    {
+                      title: '',
+                      width: 60,
+                      render: (_: unknown, record: ProjectMember) => (
+                        <Popconfirm
+                          title="Remove this member?"
+                          onConfirm={() => handleRemoveMember(record.user_id)}
+                        >
+                          <Button
+                            type="text"
+                            danger
+                            icon={<DeleteOutlined />}
+                            size="small"
+                          />
+                        </Popconfirm>
+                      ),
+                    },
+                  ]}
+                />
+                <Modal
+                  title="Add Project Member"
+                  open={openAddMember}
+                  onCancel={() => setOpenAddMember(false)}
+                  onOk={() => addForm.submit()}
+                >
+                  <Form
+                    form={addForm}
+                    layout="vertical"
+                    onFinish={handleAddMember}
+                  >
+                    <Form.Item
+                      name="user_id"
+                      label="User"
+                      rules={[{ required: true }]}
+                    >
+                      <Select placeholder="Select user">
+                        {availableUsers.map((u) => (
+                          <Select.Option key={u.id} value={u.id}>
+                            {u.full_name || u.email} ({u.email})
+                          </Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                    <Form.Item
+                      name="role"
+                      label="Role"
+                      rules={[{ required: true }]}
+                      initialValue="EDITOR"
+                    >
+                      <Select>
+                        <Select.Option value="MANAGER">Manager</Select.Option>
+                        <Select.Option value="EDITOR">Editor</Select.Option>
+                      </Select>
+                    </Form.Item>
+                  </Form>
+                </Modal>
+              </>
+            ),
+          },
+        ]
+      : []),
 
     // --- Danger Zone (Admin only) ---
     ...(authStore.isAdmin
