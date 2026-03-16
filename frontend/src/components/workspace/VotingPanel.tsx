@@ -21,30 +21,19 @@ import {
 } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
-import type { TaskAnnotation, NEREntity, ProjectType } from '../../types/api';
+import type {
+  TaskAnnotation,
+  NERAnnotationResult,
+  TranslationAnnotationResult,
+  ProjectType,
+} from '../../types/api';
+import { LABEL_COLORS } from '../../types/domain';
 
 interface Props {
   taskId: number;
   projectType: ProjectType;
   labels?: string[];
 }
-
-const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6',
-  ORG: '#8b5cf6',
-  LOC: '#10b981',
-  GPE: '#06b6d4',
-  FAC: '#f59e0b',
-  MISC: '#6b7280',
-  PRODUCT: '#ec4899',
-  EVENT: '#f97316',
-  SHIP: '#0ea5e9',
-  ARMOR: '#84cc16',
-  WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6',
-  DATE: '#a855f7',
-  MONEY: '#eab308',
-};
 
 const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
   const { token: themeToken } = theme.useToken();
@@ -75,8 +64,8 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
   if (isLoading) return <Spin size="small" />;
   if (annotations.length <= 1) return null;
 
-  const renderNERResult = (result: unknown) => {
-    const entities = result as NEREntity[];
+  const renderNERResult = (result: NERAnnotationResult) => {
+    const entities = result;
     if (!Array.isArray(entities) || entities.length === 0) {
       return (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -99,8 +88,8 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
     );
   };
 
-  const renderTranslationResult = (result: unknown) => {
-    const translations = result as Record<string, string>;
+  const renderTranslationResult = (result: TranslationAnnotationResult) => {
+    const translations = result;
     return (
       <div>
         {Object.entries(translations).map(([lang, text]) => (
@@ -192,8 +181,10 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
               {/* Content */}
               <div style={{ marginBottom: 8 }}>
                 {projectType === 'NER'
-                  ? renderNERResult(ann.result)
-                  : renderTranslationResult(ann.result)}
+                  ? renderNERResult(ann.result as NERAnnotationResult)
+                  : renderTranslationResult(
+                      ann.result as TranslationAnnotationResult
+                    )}
               </div>
 
               {/* Review note */}

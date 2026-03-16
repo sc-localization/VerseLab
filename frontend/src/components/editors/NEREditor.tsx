@@ -24,29 +24,13 @@ import type {
   ProjectConfig,
 } from '../../types/api';
 import { tokens } from '../../styles/design-tokens';
+import { LABEL_COLORS } from '../../types/domain';
 
 interface Props {
   task: Task;
   config: ProjectConfig;
   onSubmit: (result: NERAnnotationResult) => void;
 }
-
-const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6',
-  ORG: '#8b5cf6',
-  LOC: '#10b981',
-  GPE: '#06b6d4',
-  FAC: '#f59e0b',
-  MISC: '#6b7280',
-  PRODUCT: '#ec4899',
-  EVENT: '#f97316',
-  SHIP: '#0ea5e9',
-  ARMOR: '#84cc16',
-  WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6',
-  DATE: '#a855f7',
-  MONEY: '#eab308',
-};
 
 interface HistoryState {
   entities: NEREntity[];

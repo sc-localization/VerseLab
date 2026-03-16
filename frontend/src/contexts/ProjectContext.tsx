@@ -1,8 +1,9 @@
 import { createContext, useContext } from 'react';
 import { observer } from 'mobx-react-lite';
+import type { RoleProject, GlobalRole } from '../types/domain';
 
 interface ProjectRoleContextValue {
-  role: string | null;
+  role: RoleProject | GlobalRole | null;
   isManager: boolean;
   isEditor: boolean;
   isAdmin: boolean;
@@ -16,7 +17,7 @@ const ProjectRoleContext = createContext<ProjectRoleContextValue>({
 });
 
 export const ProjectRoleProvider: React.FC<{
-  role: string;
+  role: RoleProject | GlobalRole;
   children: React.ReactNode;
 }> = observer(({ role, children }) => {
   const value: ProjectRoleContextValue = {

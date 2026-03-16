@@ -2,13 +2,26 @@
 // Must match backend Pydantic schemas exactly.
 
 import type { AxiosError } from 'axios';
+import type {
+  GlobalRole,
+  RoleProject,
+  ProjectType,
+  AnnotationStatus,
+  ImportStatus,
+  NotificationType,
+  NotificationResourceType,
+  AuditAction,
+  AuditResourceType,
+} from './domain';
 
-// Enums matching backend
-export type GlobalRole = 'ADMIN' | 'USER';
-export type RoleProject = 'MANAGER' | 'EDITOR';
-export type ProjectType = 'NER' | 'TRANSLATION';
-export type AnnotationStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
-export type ImportStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+// Re-export enums for consumers that import from api.ts
+export type {
+  GlobalRole,
+  RoleProject,
+  ProjectType,
+  AnnotationStatus,
+  ImportStatus,
+};
 
 // --- Auth ---
 
@@ -82,7 +95,6 @@ export interface NEREntity {
 export type NERAnnotationResult = NEREntity[];
 export type TranslationAnnotationResult = Record<string, string>;
 
-
 // --- Invitation ---
 
 export interface Invitation {
@@ -105,7 +117,7 @@ export interface ProjectMember {
 // --- Project role (from my-role endpoint) ---
 
 export interface ProjectRoleInfo {
-  role: string;
+  role: RoleProject | GlobalRole;
 }
 
 // --- Task list item ---
@@ -131,7 +143,7 @@ export interface AnnotationListItem {
   user_id: number;
   user_email: string;
   user_full_name: string | null;
-  result: Record<string, unknown>;
+  result: NERAnnotationResult | TranslationAnnotationResult;
   status: AnnotationStatus;
   review_note: string | null;
   is_final: boolean;
@@ -147,7 +159,7 @@ export interface TaskAnnotation {
   user_id: number;
   user_email: string;
   user_full_name: string | null;
-  result: Record<string, unknown>;
+  result: NERAnnotationResult | TranslationAnnotationResult;
   status: AnnotationStatus;
   review_note: string | null;
   is_final: boolean;
@@ -182,8 +194,8 @@ export interface AuditLogItem {
   id: number;
   user_id: number | null;
   user_email: string | null;
-  action: string;
-  resource_type: string;
+  action: AuditAction;
+  resource_type: AuditResourceType;
   resource_id: number | null;
   details: Record<string, unknown> | null;
   created_at: string;
@@ -198,10 +210,10 @@ export interface AuditLogListResponse {
 
 export interface Notification {
   id: number;
-  type: string;
+  type: NotificationType;
   title: string;
   message: string;
-  resource_type: string | null;
+  resource_type: NotificationResourceType | null;
   resource_id: number | null;
   is_read: boolean;
   created_at: string;
@@ -340,8 +352,6 @@ export function isProject(data: unknown): data is Project {
     (d.type === 'NER' || d.type === 'TRANSLATION')
   );
 }
-
-
 
 // --- User-facing error mapper ---
 

@@ -1,4 +1,6 @@
-export const LANGUAGE_OPTIONS = [
+import type { LanguageCode } from '../types/domain';
+
+export const LANGUAGE_OPTIONS: Array<{ value: LanguageCode; label: string }> = [
   { value: 'en', label: 'English' },
   { value: 'ru', label: 'Russian' },
   { value: 'fr', label: 'French' },

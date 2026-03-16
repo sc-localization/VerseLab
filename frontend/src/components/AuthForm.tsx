@@ -5,18 +5,24 @@ import { authStore } from '../store/authStore';
 import { Form, Input, Button, Typography, Alert, Spin } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { tokens } from '../styles/design-tokens';
+import type { AuthFormMode } from '../types/domain';
 
 const AuthForm: React.FC = observer(() => {
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('token');
 
-  const isSetupMode = authStore.isSetup === false;
-  const isInviteMode = !!inviteToken && !isSetupMode;
-
   const [mode, setMode] = useState<'login' | 'register'>(
-    isInviteMode ? 'register' : 'login'
+    inviteToken ? 'register' : 'login'
   );
-  const isLogin = mode === 'login' && !isSetupMode;
+
+  const formMode: AuthFormMode =
+    authStore.isSetup === false
+      ? 'setup'
+      : inviteToken
+        ? 'invite'
+        : mode === 'login'
+          ? 'login'
+          : 'register';
 
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -29,7 +35,7 @@ const AuthForm: React.FC = observer(() => {
   const handleSubmit = async (values: Record<string, string>) => {
     setError(null);
 
-    if (isSetupMode) {
+    if (formMode === 'setup') {
       const err = await authStore.setup(
         values.email,
         values.password,
@@ -37,7 +43,7 @@ const AuthForm: React.FC = observer(() => {
       );
       if (err) setError(err);
       else navigate('/dashboard');
-    } else if (isLogin) {
+    } else if (formMode === 'login') {
       const err = await authStore.login(values.email, values.password);
       if (err) setError(err);
       else navigate('/dashboard');
@@ -57,17 +63,19 @@ const AuthForm: React.FC = observer(() => {
     }
   };
 
-  const title = isSetupMode
-    ? 'Setup VerseLab'
-    : isLogin
-      ? 'Welcome back'
-      : 'Create account';
+  const title =
+    formMode === 'setup'
+      ? 'Setup VerseLab'
+      : formMode === 'login'
+        ? 'Welcome back'
+        : 'Create account';
 
-  const subtitle = isSetupMode
-    ? 'Create the admin account'
-    : isLogin
-      ? 'Sign in to VerseLab'
-      : 'Join via invitation';
+  const subtitle =
+    formMode === 'setup'
+      ? 'Create the admin account'
+      : formMode === 'login'
+        ? 'Sign in to VerseLab'
+        : 'Join via invitation';
 
   if (authStore.isSetup === null) {
     return (
@@ -118,7 +126,7 @@ const AuthForm: React.FC = observer(() => {
         )}
 
         <Form onFinish={handleSubmit} layout="vertical" size="large">
-          {(isSetupMode || !isLogin) && (
+          {formMode !== 'login' && (
             <Form.Item
               name="fullName"
               rules={[{ required: true, message: 'Full name is required' }]}
@@ -151,7 +159,7 @@ const AuthForm: React.FC = observer(() => {
             <Input.Password prefix={<LockOutlined />} placeholder="Password" />
           </Form.Item>
 
-          {(isSetupMode || !isLogin) && (
+          {formMode !== 'login' && (
             <Form.Item
               name="confirmPassword"
               dependencies={['password']}
@@ -186,33 +194,33 @@ const AuthForm: React.FC = observer(() => {
                 border: 'none',
               }}
             >
-              {isSetupMode
+              {formMode === 'setup'
                 ? 'Complete Setup'
-                : isLogin
+                : formMode === 'login'
                   ? 'Sign In'
                   : 'Create Account'}
             </Button>
           </Form.Item>
 
-          {!isSetupMode && !isInviteMode && (
+          {formMode !== 'setup' && formMode !== 'invite' && (
             <div style={{ textAlign: 'center' }}>
               <Typography.Text>
-                {isLogin
+                {formMode === 'login'
                   ? 'Have an invite link? Use it to '
                   : 'Already have an account? '}
                 <Typography.Link
                   onClick={() => {
-                    setMode(isLogin ? 'register' : 'login');
+                    setMode(formMode === 'login' ? 'register' : 'login');
                     setError(null);
                   }}
                 >
-                  {isLogin ? 'register' : 'Sign in'}
+                  {formMode === 'login' ? 'register' : 'Sign in'}
                 </Typography.Link>
               </Typography.Text>
             </div>
           )}
 
-          {!isSetupMode && !isLogin && !inviteToken && (
+          {formMode === 'register' && !inviteToken && (
             <Alert
               message="Registration requires an invitation link from your admin."
               type="info"

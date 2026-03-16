@@ -22,25 +22,12 @@ import type {
   AnnotationListItem,
   AnnotationListResponse,
   NEREntity,
+  NERAnnotationResult,
+  TranslationAnnotationResult,
   Project,
 } from '../types/api';
 
-const LABEL_COLORS: Record<string, string> = {
-  PER: '#3b82f6',
-  ORG: '#8b5cf6',
-  LOC: '#10b981',
-  GPE: '#06b6d4',
-  FAC: '#f59e0b',
-  MISC: '#6b7280',
-  PRODUCT: '#ec4899',
-  EVENT: '#f97316',
-  SHIP: '#0ea5e9',
-  ARMOR: '#84cc16',
-  WEAPON: '#ef4444',
-  QUANTITY: '#14b8a6',
-  DATE: '#a855f7',
-  MONEY: '#eab308',
-};
+import { LABEL_COLORS } from '../types/domain';
 
 const ProjectReview: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -118,8 +105,8 @@ const ProjectReview: React.FC = observer(() => {
     setRejectingId(null);
   };
 
-  const renderNERAnnotation = (result: Record<string, unknown>) => {
-    const entities = result as unknown as NEREntity[];
+  const renderNERAnnotation = (result: NERAnnotationResult) => {
+    const entities = result;
     if (!Array.isArray(entities) || entities.length === 0) {
       return (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -142,7 +129,7 @@ const ProjectReview: React.FC = observer(() => {
     );
   };
 
-  const renderTranslationAnnotation = (result: Record<string, unknown>) => {
+  const renderTranslationAnnotation = (result: TranslationAnnotationResult) => {
     return (
       <div>
         {Object.entries(result).map(([lang, text]) => (
@@ -240,8 +227,10 @@ const ProjectReview: React.FC = observer(() => {
                   Content:
                 </Typography.Text>
                 {project?.type === 'NER'
-                  ? renderNERAnnotation(record.result)
-                  : renderTranslationAnnotation(record.result)}
+                  ? renderNERAnnotation(record.result as NERAnnotationResult)
+                  : renderTranslationAnnotation(
+                      record.result as TranslationAnnotationResult
+                    )}
                 {record.task_data && (
                   <div style={{ marginTop: 8 }}>
                     <Typography.Text
