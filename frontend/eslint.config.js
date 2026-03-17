@@ -1,3 +1,4 @@
+import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import js from '@eslint/js';
 import tseslint from '@typescript-eslint/eslint-plugin';
@@ -8,24 +9,20 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import prettier from 'eslint-plugin-prettier';
 import pluginMobx from 'eslint-plugin-mobx';
 
-export default [
-  // Глобальные ignores
-  {
-    ignores: ['node_modules/**', 'dist/**', 'build/**'],
-  },
-
-  // 1. Базовые правила JS
+export default defineConfig([
+  // 1. Base JS rules
   {
     ...js.configs.recommended,
-    files: ['**/*.{js,jsx,ts,tsx}'],
   },
 
-  // 2. TypeScript
+  // 2. TypeScript (strict + stylistic)
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parser,
       parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
         sourceType: 'module',
         ecmaVersion: 'latest',
       },
@@ -34,8 +31,14 @@ export default [
       '@typescript-eslint': tseslint,
     },
     rules: {
-      ...tseslint.configs.recommended.rules,
-      'no-undef': 'off', // TypeScript handles this
+      ...tseslint.configs['strict-type-checked'].rules,
+      ...tseslint.configs['stylistic-type-checked'].rules,
+      // TypeScript handles no-undef better than ESLint for TS files
+      'no-undef': 'off',
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'warn',
+      '@typescript-eslint/no-confusing-void-expression': 'off',
+      '@typescript-eslint/no-floating-promises': 'warn',
     },
   },
 
@@ -55,6 +58,7 @@ export default [
       ...jsxA11y.configs.recommended.rules,
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+      'react/react-in-jsx-scope': 'off',
     },
   },
 
@@ -64,9 +68,8 @@ export default [
     files: ['**/*.{js,jsx,ts,tsx}'],
   },
 
-  // 5. Среда выполнения - браузер + ES2020
+  // 5. Global language options
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -79,13 +82,22 @@ export default [
 
   // 6. Prettier
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: { prettier },
     rules: {
       'prettier/prettier': 'error',
       'react/jsx-uses-react': 'off',
-      'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',
     },
   },
-];
+
+  // 7. Ignores
+  globalIgnores([
+    'dist/',
+    'node_modules/',
+    'build/',
+    '.vite/',
+    '.eslintcache/',
+    'coverage/',
+    '*.config.js',
+  ]),
+]);
