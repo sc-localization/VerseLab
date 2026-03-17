@@ -4,7 +4,7 @@ import { useParams } from 'react-router';
 import { Typography, Tag, Card, Table } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
-import type { TaskListItem, TaskListResponse } from '../types/api';
+import type { TaskData, TaskListItem, TaskListResponse } from '../types/api';
 
 const TaskBrowser: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -15,8 +15,8 @@ const TaskBrowser: React.FC = observer(() => {
     queryKey: ['tasks', projectId, page],
     queryFn: () =>
       api
-        .get(
-          `/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`
+        .get<TaskListResponse>(
+          `/tasks/projects/${String(projectId)}/tasks?page=${String(page)}&page_size=${String(pageSize)}`
         )
         .then((r) => r.data),
   });
@@ -28,13 +28,13 @@ const TaskBrowser: React.FC = observer(() => {
       </Typography.Title>
 
       <Table<TaskListItem>
-        dataSource={data?.items || []}
+        dataSource={data?.items ?? []}
         rowKey="id"
         loading={isLoading}
         pagination={{
           current: page,
           pageSize,
-          total: data?.total || 0,
+          total: data?.total ?? 0,
           onChange: setPage,
           showSizeChanger: false,
         }}
@@ -63,7 +63,7 @@ const TaskBrowser: React.FC = observer(() => {
             title: 'Content',
             dataIndex: 'data',
             ellipsis: true,
-            render: (_: unknown, record: TaskListItem) => {
+            render: (_value: TaskData, record: TaskListItem) => {
               const text =
                 'text' in record.data
                   ? (record.data as { text: string }).text
@@ -91,7 +91,7 @@ const TaskBrowser: React.FC = observer(() => {
             dataIndex: 'has_final',
             width: 120,
             align: 'center',
-            render: (_: unknown, record: TaskListItem) => {
+            render: (_value: boolean, record: TaskListItem) => {
               if (record.has_final) return <Tag color="success">Final</Tag>;
               if (record.annotation_count > 0)
                 return <Tag color="warning">In Progress</Tag>;

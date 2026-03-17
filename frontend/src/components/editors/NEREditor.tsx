@@ -52,8 +52,8 @@ const DEFAULT_LABELS = [
 
 const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
   const labels = useMemo(
-    () => config?.labels || DEFAULT_LABELS,
-    [config?.labels]
+    () => config.labels ?? DEFAULT_LABELS,
+    [config.labels]
   );
 
   const [selectedLabel, setSelectedLabel] = useState(labels[0]);
@@ -355,7 +355,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
           </Typography.Text>
           {entities.map((e, idx) => (
             <div
-              key={`${e.start}-${e.end}-${idx}`}
+              key={`${String(e.start)}-${String(e.end)}-${String(idx)}`}
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -485,7 +485,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
               LABEL_COLORS[activeEntity.label] || tokens.colors.primary;
             return (
               <motion.span
-                key={`${i}-${activeEntity.label}`}
+                key={`${String(i)}-${activeEntity.label}`}
                 initial={{ scale: 0.95 }}
                 animate={{ scale: 1 }}
                 style={{

@@ -13,7 +13,7 @@ const ManagerRoute: React.FC = observer(() => {
   const { isManager } = useProjectRole();
 
   if (!isManager && !authStore.isAdmin) {
-    return <Navigate to={`/projects/${projectId}/workspace`} replace />;
+    return <Navigate to={`/projects/${String(projectId)}/workspace`} replace />;
   }
 
   return <Outlet />;

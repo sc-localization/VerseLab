@@ -37,13 +37,15 @@ const InvitationsManagement: React.FC = observer(() => {
   const { data: invitations = [], isLoading } = useQuery<Invitation[]>({
     queryKey: ['invitations', statusFilter],
     queryFn: () =>
-      api.get(`/invitations?status=${statusFilter}`).then((r) => r.data),
+      api
+        .get<Invitation[]>(`/invitations?status=${statusFilter}`)
+        .then((r) => r.data),
   });
 
   const createInvitation = useMutation({
     mutationFn: (values: { email: string }) => api.post('/invitations', values),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setModalOpen(false);
       form.resetFields();
       message.success('Invitation created');
@@ -52,19 +54,20 @@ const InvitationsManagement: React.FC = observer(() => {
   });
 
   const deleteInvitation = useMutation({
-    mutationFn: (id: number) => api.delete(`/invitations/${id}`),
+    mutationFn: (id: number) => api.delete(`/invitations/${String(id)}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
       message.success('Invitation deleted');
     },
     onError: () => message.error('Failed to delete invitation'),
   });
 
   const regenerateInvitation = useMutation({
-    mutationFn: (id: number) => api.post(`/invitations/${id}/regenerate`),
+    mutationFn: (id: number) =>
+      api.post(`/invitations/${String(id)}/regenerate`),
     onSuccess: () => {
       setStatusFilter('pending');
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
       message.success('Invitation regenerated');
     },
     onError: () => message.error('Failed to regenerate invitation'),
@@ -72,7 +75,7 @@ const InvitationsManagement: React.FC = observer(() => {
 
   const copyLink = (inv: Invitation) => {
     const url = `${window.location.origin}/auth?token=${inv.token}`;
-    navigator.clipboard.writeText(url);
+    void navigator.clipboard.writeText(url);
     setCopiedId(inv.id);
     setTimeout(() => setCopiedId(null), 2000);
     message.success('Invite link copied!');
@@ -137,7 +140,7 @@ const InvitationsManagement: React.FC = observer(() => {
           {
             title: '',
             width: 120,
-            render: (_: unknown, inv: Invitation) => (
+            render: (_value: string | undefined, inv: Invitation) => (
               <Space>
                 {statusFilter === 'pending' && (
                   <Tooltip
@@ -189,7 +192,7 @@ const InvitationsManagement: React.FC = observer(() => {
         <Form
           form={form}
           layout="vertical"
-          onFinish={(v) => createInvitation.mutate(v)}
+          onFinish={(v: { email: string }) => createInvitation.mutate(v)}
         >
           <Form.Item
             name="email"

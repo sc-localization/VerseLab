@@ -16,9 +16,9 @@ class AuthStore {
 
   constructor() {
     makeAutoObservable(this);
-    this.checkSetupStatus();
+    void this.checkSetupStatus();
     if (this.isAuthenticated) {
-      this.fetchProfile();
+      void this.fetchProfile();
     }
   }
 
@@ -54,7 +54,7 @@ class AuthStore {
       const res = await api.get('/auth/setup-status');
       if (!isSetupStatusResponse(res.data)) return;
       this.setSetup(res.data.is_setup);
-    } catch (e: unknown) {
+    } catch (e) {
       console.error('Failed to check setup status', e);
     }
   }
@@ -76,7 +76,7 @@ class AuthStore {
       this.setSetup(true);
       await this.fetchProfile();
       return null;
-    } catch (e: unknown) {
+    } catch (e) {
       return toUserError(e);
     } finally {
       this.setLoading(false);
@@ -98,7 +98,7 @@ class AuthStore {
       this.setAuthenticated(res.data.access_token, res.data.refresh_token);
       await this.fetchProfile();
       return null;
-    } catch (e: unknown) {
+    } catch (e) {
       return toUserError(e);
     } finally {
       this.setLoading(false);
@@ -124,7 +124,7 @@ class AuthStore {
       this.setAuthenticated(res.data.access_token, res.data.refresh_token);
       await this.fetchProfile();
       return null;
-    } catch (e: unknown) {
+    } catch (e) {
       return toUserError(e);
     } finally {
       this.setLoading(false);
@@ -139,7 +139,7 @@ class AuthStore {
         return;
       }
       this.setUser(res.data);
-    } catch (e: unknown) {
+    } catch (e) {
       console.error('Failed to fetch profile', e);
       this.logout();
     }

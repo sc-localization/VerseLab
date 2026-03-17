@@ -12,6 +12,11 @@ interface PresenceState {
   connected: boolean;
 }
 
+interface PresenceMessage {
+  type: string;
+  users?: PresenceUser[];
+}
+
 export function usePresence(projectId: string | undefined): PresenceState & {
   sendEditing: (taskId: number) => void;
   sendSubmitted: (taskId: number) => void;
@@ -23,6 +28,7 @@ export function usePresence(projectId: string | undefined): PresenceState & {
   useEffect(() => {
     if (!projectId || !authStore.user) return;
 
+    const currentUser = authStore.user;
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const host = window.location.host;
     const ws = new WebSocket(`${protocol}//${host}/ws/projects/${projectId}`);
@@ -33,8 +39,8 @@ export function usePresence(projectId: string | undefined): PresenceState & {
       ws.send(
         JSON.stringify({
           user: {
-            id: authStore.user!.id,
-            name: authStore.user!.full_name || authStore.user!.email,
+            id: currentUser.id,
+            name: currentUser.full_name ?? currentUser.email,
           },
         })
       );
@@ -42,10 +48,10 @@ export function usePresence(projectId: string | undefined): PresenceState & {
 
     ws.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data);
+        const data = JSON.parse(String(event.data)) as PresenceMessage;
         if (data.type === 'presence') {
           setUsers(
-            data.users.filter((u: PresenceUser) => u.id !== authStore.user?.id)
+            (data.users ?? []).filter((u) => u.id !== authStore.user?.id)
           );
         }
       } catch {
@@ -53,8 +59,12 @@ export function usePresence(projectId: string | undefined): PresenceState & {
       }
     };
 
-    ws.onclose = () => setConnected(false);
-    ws.onerror = () => setConnected(false);
+    ws.onclose = () => {
+      setConnected(false);
+    };
+    ws.onerror = () => {
+      setConnected(false);
+    };
 
     return () => {
       ws.close();

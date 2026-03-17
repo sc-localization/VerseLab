@@ -68,8 +68,10 @@ const Profile: React.FC = observer(() => {
 
         <Form
           layout="vertical"
-          initialValues={{ full_name: user?.full_name || '' }}
-          onFinish={handleSaveName}
+          initialValues={{ full_name: user?.full_name ?? '' }}
+          onFinish={(values: { full_name: string }) =>
+            void handleSaveName(values)
+          }
         >
           <Form.Item name="full_name" label="Full Name">
             <Input />
@@ -95,7 +97,9 @@ const Profile: React.FC = observer(() => {
         <Form
           form={passwordForm}
           layout="vertical"
-          onFinish={handleChangePassword}
+          onFinish={(values: { password: string; confirm: string }) =>
+            void handleChangePassword(values)
+          }
         >
           <Form.Item
             name="password"

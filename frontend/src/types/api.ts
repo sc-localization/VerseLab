@@ -311,7 +311,7 @@ export function isAxiosError(e: unknown): e is AxiosError<ApiErrorDetail> {
     typeof e === 'object' &&
     e !== null &&
     'isAxiosError' in e &&
-    (e as AxiosError).isAxiosError === true
+    (e as AxiosError).isAxiosError
   );
 }
 

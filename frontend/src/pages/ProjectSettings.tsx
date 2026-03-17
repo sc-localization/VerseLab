@@ -34,6 +34,7 @@ import { useProjectRole } from '../contexts/ProjectContext';
 import api from '../api/client';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import type {
+  ProjectConfig,
   ProjectMember,
   RoleProject,
   UserListItem,
@@ -69,12 +70,12 @@ const ProjectSettings: React.FC = observer(() => {
     total_tasks: number;
     with_entities: number;
     entities_count: number;
-    sample: Array<{
+    sample: {
       text: string;
       id?: string;
       key?: string;
       entities_count?: number;
-    }>;
+    }[];
     filename: string;
   } | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -82,7 +83,8 @@ const ProjectSettings: React.FC = observer(() => {
   // Fetch project
   const { data: project, refetch: refetchProject } = useQuery<Project>({
     queryKey: ['project', projectId],
-    queryFn: () => api.get(`/projects/${projectId}`).then((r) => r.data),
+    queryFn: () =>
+      api.get<Project>(`/projects/${String(projectId)}`).then((r) => r.data),
     enabled: !!projectId,
   });
 
@@ -90,19 +92,26 @@ const ProjectSettings: React.FC = observer(() => {
     const formData = new FormData();
     formData.append('file', file);
     try {
-      const res = await api.post(
-        `/projects/${projectId}/import-preview`,
-        formData,
-        {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        }
-      );
+      const res = await api.post<{
+        total_tasks: number;
+        with_entities: number;
+        entities_count: number;
+        sample: {
+          text: string;
+          id?: string;
+          key?: string;
+          entities_count?: number;
+        }[];
+        filename: string;
+      }>(`/projects/${String(projectId)}/import-preview`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       setImportPreview(res.data);
       setPendingFile(file);
-    } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      message.error(detail || 'Failed to preview file');
+    } catch (err) {
+      const errObj = err as { response?: { data?: { detail?: string } } };
+      const detail = errObj.response?.data?.detail;
+      message.error(detail ?? 'Failed to preview file');
     }
     return false;
   };
@@ -114,19 +123,19 @@ const ProjectSettings: React.FC = observer(() => {
     setUploading(true);
     try {
       const url = replaceOnImport
-        ? `/projects/${projectId}/import?replace=true`
-        : `/projects/${projectId}/import`;
-      const response = await api.post(url, formData, {
+        ? `/projects/${String(projectId)}/import?replace=true`
+        : `/projects/${String(projectId)}/import`;
+      const response = await api.post<{ count: number }>(url, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const count = response.data?.count ?? 0;
-      message.success(`Import successful! ${count} tasks imported.`);
+      const count = response.data.count;
+      message.success(`Import successful! ${String(count)} tasks imported.`);
       setImportPreview(null);
       setPendingFile(null);
-    } catch (err: unknown) {
-      const detail = (err as { response?: { data?: { detail?: string } } })
-        ?.response?.data?.detail;
-      message.error(detail || 'Import failed');
+    } catch (err) {
+      const errObj = err as { response?: { data?: { detail?: string } } };
+      const detail = errObj.response?.data?.detail;
+      message.error(detail ?? 'Import failed');
     } finally {
       setUploading(false);
     }
@@ -135,7 +144,7 @@ const ProjectSettings: React.FC = observer(() => {
   const handleExport = async (format: 'json' | 'ini') => {
     try {
       const response = await api.get(
-        `/projects/${projectId}/export?format=${format}`,
+        `/projects/${String(projectId)}/export?format=${format}`,
         { responseType: 'blob' }
       );
       const url = window.URL.createObjectURL(new Blob([response.data]));
@@ -156,7 +165,9 @@ const ProjectSettings: React.FC = observer(() => {
   const fetchMembers = async () => {
     setMembersLoading(true);
     try {
-      const res = await api.get(`/projects/${projectId}/members`);
+      const res = await api.get<ProjectMember[]>(
+        `/projects/${String(projectId)}/members`
+      );
       setMembers(res.data);
     } catch {
       message.error('Failed to load members');
@@ -167,7 +178,7 @@ const ProjectSettings: React.FC = observer(() => {
 
   const fetchUsers = async () => {
     try {
-      const res = await api.get('/users');
+      const res = await api.get<UserListItem[]>('/users');
       setAllUsers(res.data);
     } catch {
       /* only admins */
@@ -179,10 +190,10 @@ const ProjectSettings: React.FC = observer(() => {
     role: RoleProject;
   }) => {
     try {
-      await api.post(`/projects/${projectId}/members`, values);
+      await api.post(`/projects/${String(projectId)}/members`, values);
       setOpenAddMember(false);
       addForm.resetFields();
-      fetchMembers();
+      void fetchMembers();
     } catch {
       message.error('Failed to add member');
     }
@@ -190,8 +201,10 @@ const ProjectSettings: React.FC = observer(() => {
 
   const handleRemoveMember = async (userId: number) => {
     try {
-      await api.delete(`/projects/${projectId}/members/${userId}`);
-      fetchMembers();
+      await api.delete(
+        `/projects/${String(projectId)}/members/${String(userId)}`
+      );
+      void fetchMembers();
     } catch {
       message.error('Failed to remove member');
     }
@@ -199,8 +212,11 @@ const ProjectSettings: React.FC = observer(() => {
 
   const handleChangeRole = async (userId: number, role: RoleProject) => {
     try {
-      await api.patch(`/projects/${projectId}/members/${userId}`, { role });
-      fetchMembers();
+      await api.patch(
+        `/projects/${String(projectId)}/members/${String(userId)}`,
+        { role }
+      );
+      void fetchMembers();
     } catch {
       message.error('Failed to update role');
     }
@@ -215,9 +231,9 @@ const ProjectSettings: React.FC = observer(() => {
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await api.delete(`/projects/${projectId}`);
+          await api.delete(`/projects/${String(projectId)}`);
           message.success('Project deleted');
-          navigate('/');
+          void navigate('/');
         } catch {
           message.error('Failed to delete project');
         }
@@ -226,11 +242,11 @@ const ProjectSettings: React.FC = observer(() => {
   };
 
   // --- General tab: label management ---
-  const updateProjectConfig = async (newConfig: Record<string, unknown>) => {
+  const updateProjectConfig = async (newConfig: ProjectConfig) => {
     try {
-      await api.patch(`/projects/${projectId}`, { config: newConfig });
-      refetchProject();
-      queryClient.invalidateQueries({ queryKey: ['project', projectId] });
+      await api.patch(`/projects/${String(projectId)}`, { config: newConfig });
+      void refetchProject();
+      void queryClient.invalidateQueries({ queryKey: ['project', projectId] });
     } catch {
       message.error('Failed to update project');
     }
@@ -239,32 +255,35 @@ const ProjectSettings: React.FC = observer(() => {
   const handleAddLabel = () => {
     const label = newLabel.trim().toUpperCase();
     if (!label) return;
-    const current = project?.config?.labels || [];
+    const current = project?.config.labels ?? [];
     if (current.includes(label)) {
       message.warning('Label already exists');
       return;
     }
-    updateProjectConfig({ ...project?.config, labels: [...current, label] });
+    void updateProjectConfig({
+      ...project?.config,
+      labels: [...current, label],
+    });
     setNewLabel('');
   };
 
   const handleRemoveLabel = (label: string) => {
-    const current = project?.config?.labels || [];
-    updateProjectConfig({
+    const current = project?.config.labels ?? [];
+    void updateProjectConfig({
       ...project?.config,
       labels: current.filter((l: string) => l !== label),
     });
   };
 
   const handleMoveLabel = (label: string, direction: 'up' | 'down') => {
-    const current = [...(project?.config?.labels || [])];
+    const current = [...(project?.config.labels ?? [])];
     const idx = current.indexOf(label);
     if (direction === 'up' && idx > 0) {
       [current[idx - 1], current[idx]] = [current[idx], current[idx - 1]];
     } else if (direction === 'down' && idx < current.length - 1) {
       [current[idx], current[idx + 1]] = [current[idx + 1], current[idx]];
     }
-    updateProjectConfig({ ...project?.config, labels: current });
+    void updateProjectConfig({ ...project?.config, labels: current });
   };
 
   const availableUsers = allUsers.filter(
@@ -312,11 +331,11 @@ const ProjectSettings: React.FC = observer(() => {
                     size="small"
                     showSearch
                     disabled={!canManage}
-                    value={project?.config?.source_language || 'en'}
+                    value={project.config.source_language ?? 'en'}
                     style={{ width: 200 }}
                     onChange={(val) =>
-                      updateProjectConfig({
-                        ...project?.config,
+                      void updateProjectConfig({
+                        ...project.config,
                         source_language: val,
                       })
                     }
@@ -335,12 +354,12 @@ const ProjectSettings: React.FC = observer(() => {
                     mode="multiple"
                     showSearch
                     disabled={!canManage}
-                    value={project?.config?.target_languages || []}
+                    value={project.config.target_languages ?? []}
                     style={{ width: '100%' }}
                     placeholder="Select target languages"
                     onChange={(val) =>
-                      updateProjectConfig({
-                        ...project?.config,
+                      void updateProjectConfig({
+                        ...project.config,
                         target_languages: val,
                       })
                     }
@@ -369,7 +388,7 @@ const ProjectSettings: React.FC = observer(() => {
                 min={0}
                 max={50}
                 disabled={!canManage}
-                value={project?.config?.auto_approve_threshold ?? 0}
+                value={project?.config.auto_approve_threshold ?? 0}
                 onChange={(e) =>
                   setAutoApproveThreshold(parseInt(e.target.value) || 0)
                 }
@@ -384,7 +403,7 @@ const ProjectSettings: React.FC = observer(() => {
                 type="primary"
                 disabled={!canManage}
                 onClick={() =>
-                  updateProjectConfig({
+                  void updateProjectConfig({
                     ...project?.config,
                     auto_approve_threshold: autoApproveThreshold,
                   })
@@ -419,7 +438,7 @@ const ProjectSettings: React.FC = observer(() => {
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                {(project?.config?.labels || []).map(
+                {(project.config.labels ?? []).map(
                   (label: string, idx: number) => (
                     <div
                       key={label}
@@ -459,7 +478,7 @@ const ProjectSettings: React.FC = observer(() => {
                             }
                             onClick={() => handleMoveLabel(label, 'down')}
                             disabled={
-                              idx === (project?.config?.labels || []).length - 1
+                              idx === (project.config.labels ?? []).length - 1
                             }
                             style={{ width: 24, height: 24, minWidth: 24 }}
                           />
@@ -481,7 +500,7 @@ const ProjectSettings: React.FC = observer(() => {
                   )
                 )}
               </div>
-              {(project?.config?.labels || []).length === 0 && (
+              {(project.config.labels ?? []).length === 0 && (
                 <Typography.Text type="secondary">
                   No labels configured. Default labels will be used.
                 </Typography.Text>
@@ -555,8 +574,8 @@ const ProjectSettings: React.FC = observer(() => {
                       setImportPreview(null);
                       setPendingFile(null);
                     }}
-                    onOk={handleConfirmImport}
-                    okText={`Import ${importPreview?.total_tasks || 0} tasks`}
+                    onOk={() => void handleConfirmImport()}
+                    okText={`Import ${String(importPreview?.total_tasks ?? 0)} tasks`}
                     confirmLoading={uploading}
                   >
                     {importPreview && (
@@ -663,13 +682,13 @@ const ProjectSettings: React.FC = observer(() => {
                   <Space>
                     <Button
                       icon={<DownloadOutlined />}
-                      onClick={() => handleExport('json')}
+                      onClick={() => void handleExport('json')}
                     >
                       JSON (NER)
                     </Button>
                     <Button
                       icon={<DownloadOutlined />}
-                      onClick={() => handleExport('ini')}
+                      onClick={() => void handleExport('ini')}
                     >
                       INI (Trans)
                     </Button>
@@ -700,7 +719,7 @@ const ProjectSettings: React.FC = observer(() => {
                     type="primary"
                     icon={<PlusOutlined />}
                     onClick={() => {
-                      fetchUsers();
+                      void fetchUsers();
                       setOpenAddMember(true);
                     }}
                   >
@@ -716,13 +735,13 @@ const ProjectSettings: React.FC = observer(() => {
                     {
                       title: 'Name',
                       dataIndex: 'full_name',
-                      render: (v: string) => v || '\u2014',
+                      render: (v: string | null) => v ?? '\u2014',
                     },
                     { title: 'Email', dataIndex: 'email' },
                     {
                       title: 'Role',
                       dataIndex: 'role',
-                      render: (_: unknown, record: ProjectMember) => {
+                      render: (_value: RoleProject, record: ProjectMember) => {
                         const isTargetManager = record.role === 'MANAGER';
                         const locked = isTargetManager && !authStore.isAdmin;
                         return (
@@ -731,7 +750,7 @@ const ProjectSettings: React.FC = observer(() => {
                             value={record.role}
                             disabled={locked}
                             onChange={(value: RoleProject) =>
-                              handleChangeRole(record.user_id, value)
+                              void handleChangeRole(record.user_id, value)
                             }
                             style={{ width: 120 }}
                           >
@@ -748,13 +767,18 @@ const ProjectSettings: React.FC = observer(() => {
                     {
                       title: '',
                       width: 60,
-                      render: (_: unknown, record: ProjectMember) => {
+                      render: (
+                        _value: string | undefined,
+                        record: ProjectMember
+                      ) => {
                         const locked =
                           record.role === 'MANAGER' && !authStore.isAdmin;
                         return (
                           <Popconfirm
                             title="Remove this member?"
-                            onConfirm={() => handleRemoveMember(record.user_id)}
+                            onConfirm={() =>
+                              void handleRemoveMember(record.user_id)
+                            }
                             disabled={locked}
                           >
                             <Button
@@ -779,7 +803,10 @@ const ProjectSettings: React.FC = observer(() => {
                   <Form
                     form={addForm}
                     layout="vertical"
-                    onFinish={handleAddMember}
+                    onFinish={(values: {
+                      user_id: number;
+                      role: RoleProject;
+                    }) => void handleAddMember(values)}
                   >
                     <Form.Item
                       name="user_id"
@@ -789,7 +816,7 @@ const ProjectSettings: React.FC = observer(() => {
                       <Select placeholder="Select user">
                         {availableUsers.map((u) => (
                           <Select.Option key={u.id} value={u.id}>
-                            {u.full_name || u.email} ({u.email})
+                            {u.full_name ?? u.email} ({u.email})
                           </Select.Option>
                         ))}
                       </Select>
@@ -853,7 +880,7 @@ const ProjectSettings: React.FC = observer(() => {
       <Tabs
         items={tabItems}
         onChange={(key) => {
-          if (key === 'members') fetchMembers();
+          if (key === 'members') void fetchMembers();
         }}
       />
     </div>

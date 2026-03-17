@@ -31,7 +31,9 @@ const ProjectGlossary: React.FC = observer(() => {
   const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
     queryKey: ['glossary', projectId],
     queryFn: () =>
-      api.get(`/projects/${projectId}/glossary`).then((r) => r.data),
+      api
+        .get<GlossaryTerm[]>(`/projects/${String(projectId)}/glossary`)
+        .then((r) => r.data),
     enabled: !!projectId,
   });
 
@@ -49,21 +51,24 @@ const ProjectGlossary: React.FC = observer(() => {
 
     try {
       if (editingTerm) {
-        await api.patch(`/projects/${projectId}/glossary/${editingTerm.id}`, {
-          translations: translationsMap,
-          notes: values.notes || null,
-        });
+        await api.patch(
+          `/projects/${String(projectId)}/glossary/${String(editingTerm.id)}`,
+          {
+            translations: translationsMap,
+            notes: values.notes ?? null,
+          }
+        );
       } else {
-        await api.post(`/projects/${projectId}/glossary`, {
+        await api.post(`/projects/${String(projectId)}/glossary`, {
           source_term: values.source_term,
           translations: translationsMap,
-          notes: values.notes || null,
+          notes: values.notes ?? null,
         });
       }
       setGlossaryModalOpen(false);
       setEditingTerm(null);
       glossaryForm.resetFields();
-      queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
+      void queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
     } catch {
       message.error('Failed to save glossary term');
     }
@@ -71,8 +76,10 @@ const ProjectGlossary: React.FC = observer(() => {
 
   const handleDeleteGlossaryTerm = async (termId: number) => {
     try {
-      await api.delete(`/projects/${projectId}/glossary/${termId}`);
-      queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
+      await api.delete(
+        `/projects/${String(projectId)}/glossary/${String(termId)}`
+      );
+      void queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
     } catch {
       message.error('Failed to delete term');
     }
@@ -147,12 +154,12 @@ const ProjectGlossary: React.FC = observer(() => {
             {
               title: 'Notes',
               dataIndex: 'notes',
-              render: (v: string | null) => v || '\u2014',
+              render: (v: string | null) => v ?? '\u2014',
             },
             {
               title: '',
               width: 80,
-              render: (_: unknown, record: GlossaryTerm) => (
+              render: (_value: string | undefined, record: GlossaryTerm) => (
                 <Space>
                   <Button
                     type="text"
@@ -173,7 +180,7 @@ const ProjectGlossary: React.FC = observer(() => {
                   </Button>
                   <Popconfirm
                     title="Delete term?"
-                    onConfirm={() => handleDeleteGlossaryTerm(record.id)}
+                    onConfirm={() => void handleDeleteGlossaryTerm(record.id)}
                   >
                     <Button
                       type="text"
@@ -201,7 +208,11 @@ const ProjectGlossary: React.FC = observer(() => {
         <Form
           form={glossaryForm}
           layout="vertical"
-          onFinish={handleSaveGlossaryTerm}
+          onFinish={(values: {
+            source_term: string;
+            translations: string;
+            notes?: string;
+          }) => void handleSaveGlossaryTerm(values)}
         >
           <Form.Item
             name="source_term"

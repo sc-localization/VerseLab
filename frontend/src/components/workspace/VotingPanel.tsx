@@ -43,18 +43,23 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
 
   const { data: annotations = [], isLoading } = useQuery<TaskAnnotation[]>({
     queryKey: ['task-annotations', taskId],
-    queryFn: () => api.get(`/tasks/${taskId}/annotations`).then((r) => r.data),
+    queryFn: () =>
+      api
+        .get(`/tasks/${String(taskId)}/annotations`)
+        .then((r) => r.data as TaskAnnotation[]),
     enabled: !!taskId,
   });
 
   const handleVote = async (annotationId: number, value: 1 | -1) => {
-    await api.post(`/annotations/${annotationId}/vote`, { value });
-    queryClient.invalidateQueries({ queryKey: ['task-annotations', taskId] });
+    await api.post(`/annotations/${String(annotationId)}/vote`, { value });
+    await queryClient.invalidateQueries({
+      queryKey: ['task-annotations', taskId],
+    });
   };
 
   const handleComment = async (annotationId: number) => {
     if (!commentText.trim()) return;
-    await api.post(`/annotations/${annotationId}/comments`, {
+    await api.post(`/annotations/${String(annotationId)}/comments`, {
       text: commentText,
     });
     setCommentText('');
@@ -151,7 +156,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
               >
                 <Space size={4}>
                   <Typography.Text style={{ fontSize: 12 }}>
-                    {ann.user_full_name || ann.user_email}
+                    {ann.user_full_name ?? ann.user_email}
                   </Typography.Text>
                   <Tag
                     color={
@@ -218,7 +223,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                         <LikeOutlined />
                       )
                     }
-                    onClick={() => handleVote(ann.id, 1)}
+                    onClick={() => void handleVote(ann.id, 1)}
                     style={{ padding: '0 4px' }}
                   >
                     <span style={{ fontSize: 11 }}>{ann.votes_up}</span>
@@ -237,7 +242,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                         <DislikeOutlined />
                       )
                     }
-                    onClick={() => handleVote(ann.id, -1)}
+                    onClick={() => void handleVote(ann.id, -1)}
                     style={{ padding: '0 4px' }}
                   >
                     <span style={{ fontSize: 11 }}>{ann.votes_down}</span>
@@ -263,13 +268,13 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                     placeholder="Add comment..."
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
-                    onPressEnter={() => handleComment(ann.id)}
+                    onPressEnter={() => void handleComment(ann.id)}
                     style={{ fontSize: 12 }}
                   />
                   <Button
                     size="small"
                     type="primary"
-                    onClick={() => handleComment(ann.id)}
+                    onClick={() => void handleComment(ann.id)}
                   >
                     Send
                   </Button>

@@ -3,7 +3,8 @@ import { makeAutoObservable } from 'mobx';
 export type ThemeMode = 'light' | 'dark';
 
 class ThemeStore {
-  mode: ThemeMode = (localStorage.getItem('themeMode') as ThemeMode) || 'dark';
+  mode: ThemeMode =
+    (localStorage.getItem('themeMode') as ThemeMode | null) ?? 'dark';
 
   constructor() {
     makeAutoObservable(this);

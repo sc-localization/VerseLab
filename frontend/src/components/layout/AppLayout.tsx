@@ -41,7 +41,7 @@ import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
 import { useProjectRole } from '../../contexts/ProjectContext';
 import api from '../../api/client';
-import type { Notification } from '../../types/api';
+import type { Notification, NotificationListResponse } from '../../types/api';
 import CommandPalette from '../CommandPalette';
 
 const { Header, Sider, Content } = Layout;
@@ -56,7 +56,7 @@ const AppLayout: React.FC = observer(() => {
   const user = authStore.user;
 
   // Detect project context (deferred to avoid antd Menu layout thrashing)
-  const projectMatch = location.pathname.match(/\/projects\/(\d+)/);
+  const projectMatch = /\/projects\/(\d+)/.exec(location.pathname);
   const currentProjectId = projectMatch ? projectMatch[1] : null;
   const [projectId, setProjectId] = useState<string | null>(null);
   useEffect(() => {
@@ -66,14 +66,18 @@ const AppLayout: React.FC = observer(() => {
   }, [currentProjectId]);
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 30000);
+    void fetchNotifications();
+    const interval = setInterval(() => {
+      void fetchNotifications();
+    }, 30000);
     return () => clearInterval(interval);
   }, []);
 
   const fetchNotifications = async () => {
     try {
-      const res = await api.get('/notifications?page_size=10');
+      const res = await api.get<NotificationListResponse>(
+        '/notifications?page_size=10'
+      );
       setNotifications(res.data.items);
       setUnreadCount(res.data.unread_count);
     } catch {
@@ -93,7 +97,7 @@ const AppLayout: React.FC = observer(() => {
 
   const handleLogout = () => {
     authStore.logout();
-    navigate('/auth');
+    void navigate('/auth');
   };
 
   const isDark = themeStore.mode === 'dark';
@@ -173,16 +177,18 @@ const AppLayout: React.FC = observer(() => {
   ];
 
   // Breadcrumbs
-  const breadcrumbItems: Array<{ title: React.ReactNode }> = [
+  const breadcrumbItems: { title: React.ReactNode }[] = [
     {
       title: (
         <span
           role="link"
           tabIndex={0}
           style={{ cursor: 'pointer' }}
-          onClick={() => navigate('/dashboard')}
+          onClick={() => {
+            void navigate('/dashboard');
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') navigate('/dashboard');
+            if (e.key === 'Enter') void navigate('/dashboard');
           }}
         >
           Projects
@@ -217,7 +223,13 @@ const AppLayout: React.FC = observer(() => {
       >
         <Typography.Text strong>Notifications</Typography.Text>
         {unreadCount > 0 && (
-          <Button type="link" size="small" onClick={markAllRead}>
+          <Button
+            type="link"
+            size="small"
+            onClick={() => {
+              void markAllRead();
+            }}
+          >
             Mark all read
           </Button>
         )}
@@ -324,7 +336,9 @@ const AppLayout: React.FC = observer(() => {
             mode="inline"
             selectedKeys={[location.pathname]}
             items={menuItems}
-            onClick={({ key }) => navigate(key)}
+            onClick={({ key }) => {
+              void navigate(key);
+            }}
             style={{ border: 'none', padding: '8px 4px' }}
           />
         </div>
@@ -378,10 +392,10 @@ const AppLayout: React.FC = observer(() => {
                   size="small"
                   style={{ background: themeToken.colorPrimary }}
                 >
-                  {(user?.full_name || user?.email || '?')[0].toUpperCase()}
+                  {(user?.full_name ?? user?.email ?? '?')[0].toUpperCase()}
                 </Avatar>
                 <Typography.Text style={{ fontSize: 13 }}>
-                  {user?.full_name || user?.email}
+                  {user?.full_name ?? user?.email}
                 </Typography.Text>
                 {user?.role === 'ADMIN' && (
                   <Tag color="blue" style={{ margin: 0, fontSize: 11 }}>

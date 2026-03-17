@@ -29,7 +29,7 @@ const AuthForm: React.FC = observer(() => {
   const loading = authStore.isLoading;
 
   useEffect(() => {
-    authStore.checkSetupStatus();
+    void authStore.checkSetupStatus();
   }, []);
 
   const handleSubmit = async (values: Record<string, string>) => {
@@ -42,11 +42,11 @@ const AuthForm: React.FC = observer(() => {
         values.fullName
       );
       if (err) setError(err);
-      else navigate('/dashboard');
+      else void navigate('/dashboard');
     } else if (formMode === 'login') {
       const err = await authStore.login(values.email, values.password);
       if (err) setError(err);
-      else navigate('/dashboard');
+      else void navigate('/dashboard');
     } else {
       if (!inviteToken) {
         setError('No invitation token. You need an invite link to register.');
@@ -59,7 +59,7 @@ const AuthForm: React.FC = observer(() => {
         inviteToken
       );
       if (err) setError(err);
-      else navigate('/dashboard');
+      else void navigate('/dashboard');
     }
   };
 
@@ -125,7 +125,13 @@ const AuthForm: React.FC = observer(() => {
           />
         )}
 
-        <Form onFinish={handleSubmit} layout="vertical" size="large">
+        <Form
+          onFinish={(values: Record<string, string>) => {
+            void handleSubmit(values);
+          }}
+          layout="vertical"
+          size="large"
+        >
           {formMode !== 'login' && (
             <Form.Item
               name="fullName"

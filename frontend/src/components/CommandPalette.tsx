@@ -39,7 +39,7 @@ const CommandPalette: React.FC = observer(() => {
 
   const { data: projects = [] } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/projects').then((r) => r.data),
+    queryFn: () => api.get<Project[]>('/projects').then((r) => r.data),
     enabled: open,
   });
 
@@ -66,7 +66,9 @@ const CommandPalette: React.FC = observer(() => {
         id: 'dashboard',
         title: 'Dashboard',
         icon: <HomeOutlined />,
-        action: () => navigate('/dashboard'),
+        action: () => {
+          void navigate('/dashboard');
+        },
         keywords: ['home', 'projects'],
         section: 'Navigation',
       },
@@ -74,7 +76,9 @@ const CommandPalette: React.FC = observer(() => {
         id: 'profile',
         title: 'Profile',
         icon: <UserOutlined />,
-        action: () => navigate('/profile'),
+        action: () => {
+          void navigate('/profile');
+        },
         keywords: ['account', 'settings'],
         section: 'Navigation',
       },
@@ -83,27 +87,33 @@ const CommandPalette: React.FC = observer(() => {
     // Project commands
     for (const p of projects) {
       items.push({
-        id: `project-${p.id}-workspace`,
+        id: `project-${String(p.id)}-workspace`,
         title: `${p.name} - Workspace`,
         description: p.type,
         icon: <AppstoreOutlined />,
-        action: () => navigate(`/projects/${p.id}/workspace`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/workspace`);
+        },
         keywords: [p.name.toLowerCase(), 'workspace', p.type.toLowerCase()],
         section: 'Projects',
       });
       items.push({
-        id: `project-${p.id}-stats`,
+        id: `project-${String(p.id)}-stats`,
         title: `${p.name} - Stats`,
         icon: <BarChartOutlined />,
-        action: () => navigate(`/projects/${p.id}/stats`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/stats`);
+        },
         keywords: [p.name.toLowerCase(), 'stats', 'statistics'],
         section: 'Projects',
       });
       items.push({
-        id: `project-${p.id}-settings`,
+        id: `project-${String(p.id)}-settings`,
         title: `${p.name} - Settings`,
         icon: <SettingOutlined />,
-        action: () => navigate(`/projects/${p.id}/settings`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/settings`);
+        },
         keywords: [p.name.toLowerCase(), 'settings', 'config'],
         section: 'Projects',
       });
@@ -116,7 +126,9 @@ const CommandPalette: React.FC = observer(() => {
           id: 'admin-members',
           title: 'Manage Members',
           icon: <TeamOutlined />,
-          action: () => navigate('/admin/members'),
+          action: () => {
+            void navigate('/admin/members');
+          },
           keywords: ['users', 'members', 'admin'],
           section: 'Admin',
         },
@@ -124,7 +136,9 @@ const CommandPalette: React.FC = observer(() => {
           id: 'admin-invitations',
           title: 'Invitations',
           icon: <MailOutlined />,
-          action: () => navigate('/admin/invitations'),
+          action: () => {
+            void navigate('/admin/invitations');
+          },
           keywords: ['invite', 'invitations'],
           section: 'Admin',
         },
@@ -132,7 +146,9 @@ const CommandPalette: React.FC = observer(() => {
           id: 'admin-audit',
           title: 'Audit Log',
           icon: <AuditOutlined />,
-          action: () => navigate('/admin/audit-log'),
+          action: () => {
+            void navigate('/admin/audit-log');
+          },
           keywords: ['audit', 'log', 'history'],
           section: 'Admin',
         }
@@ -148,8 +164,8 @@ const CommandPalette: React.FC = observer(() => {
     return commands.filter(
       (cmd) =>
         cmd.title.toLowerCase().includes(q) ||
-        cmd.description?.toLowerCase().includes(q) ||
-        cmd.keywords?.some((k) => k.includes(q))
+        (cmd.description?.toLowerCase().includes(q) ?? false) ||
+        (cmd.keywords?.some((k) => k.includes(q)) ?? false)
     );
   }, [commands, search]);
 
@@ -179,7 +195,7 @@ const CommandPalette: React.FC = observer(() => {
   const sections = useMemo(() => {
     const map = new Map<string, CommandItem[]>();
     for (const cmd of filtered) {
-      const list = map.get(cmd.section) || [];
+      const list = map.get(cmd.section) ?? [];
       list.push(cmd);
       map.set(cmd.section, list);
     }

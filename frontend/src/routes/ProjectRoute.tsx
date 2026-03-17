@@ -12,7 +12,9 @@ const ProjectRoute: React.FC = observer(() => {
   const { data, isLoading, isError } = useQuery<ProjectRoleInfo>({
     queryKey: ['project-role', projectId],
     queryFn: () =>
-      api.get(`/projects/${projectId}/my-role`).then((r) => r.data),
+      api
+        .get(`/projects/${String(projectId)}/my-role`)
+        .then((r) => r.data as ProjectRoleInfo),
     enabled: !!projectId,
     retry: false,
   });

@@ -46,24 +46,25 @@ const MembersManagement: React.FC = observer(() => {
 
   const { data: users = [], isLoading } = useQuery<UserListItemWithProjects[]>({
     queryKey: ['users'],
-    queryFn: () => api.get('/users').then((r) => r.data),
+    queryFn: () =>
+      api.get<UserListItemWithProjects[]>('/users').then((r) => r.data),
   });
 
   const { data: projects = [] } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/projects').then((r) => r.data),
+    queryFn: () => api.get<Project[]>('/projects').then((r) => r.data),
     enabled: modalOpen,
   });
 
   const addToProject = useMutation({
     mutationFn: (values: { project_id: number; role: RoleProject }) =>
-      api.post(`/projects/${values.project_id}/members`, {
-        user_id: selectedUser!.id,
+      api.post(`/projects/${String(values.project_id)}/members`, {
+        user_id: selectedUser?.id,
         role: values.role,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
       setModalOpen(false);
       setSelectedUser(null);
       form.resetFields();
@@ -74,9 +75,11 @@ const MembersManagement: React.FC = observer(() => {
 
   const removeFromProject = useMutation({
     mutationFn: (vars: { projectId: number; userId: number }) =>
-      api.delete(`/projects/${vars.projectId}/members/${vars.userId}`),
+      api.delete(
+        `/projects/${String(vars.projectId)}/members/${String(vars.userId)}`
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
       message.success('User removed from project');
     },
     onError: () => message.error('Failed to remove user from project'),
@@ -88,20 +91,24 @@ const MembersManagement: React.FC = observer(() => {
       userId: number;
       role: RoleProject;
     }) =>
-      api.patch(`/projects/${vars.projectId}/members/${vars.userId}`, {
-        role: vars.role,
-      }),
+      api.patch(
+        `/projects/${String(vars.projectId)}/members/${String(vars.userId)}`,
+        {
+          role: vars.role,
+        }
+      ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
       message.success('Role updated');
     },
     onError: () => message.error('Failed to update role'),
   });
 
   const toggleActive = useMutation({
-    mutationFn: (userId: number) => api.patch(`/users/${userId}/toggle-active`),
+    mutationFn: (userId: number) =>
+      api.patch(`/users/${String(userId)}/toggle-active`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
       message.success('User status updated');
     },
     onError: () => message.error('Failed to update user status'),
@@ -109,9 +116,9 @@ const MembersManagement: React.FC = observer(() => {
 
   const changeGlobalRole = useMutation({
     mutationFn: (vars: { userId: number; role: GlobalRole }) =>
-      api.patch(`/users/${vars.userId}/role`, { role: vars.role }),
+      api.patch(`/users/${String(vars.userId)}/role`, { role: vars.role }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['users'] });
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
       message.success('Global role updated');
     },
     onError: () => message.error('Failed to update global role'),
@@ -127,7 +134,7 @@ const MembersManagement: React.FC = observer(() => {
     const q = searchText.toLowerCase();
     return (
       u.email.toLowerCase().includes(q) ||
-      (u.full_name && u.full_name.toLowerCase().includes(q))
+      u.full_name?.toLowerCase().includes(q)
     );
   });
 
@@ -160,7 +167,7 @@ const MembersManagement: React.FC = observer(() => {
             title: 'Role',
             dataIndex: 'role',
             width: 140,
-            render: (_: unknown, pa: UserProjectAssignment) => (
+            render: (_value: string | undefined, pa: UserProjectAssignment) => (
               <Select
                 size="small"
                 value={pa.role}
@@ -181,7 +188,7 @@ const MembersManagement: React.FC = observer(() => {
           {
             title: '',
             width: 80,
-            render: (_: unknown, pa: UserProjectAssignment) => (
+            render: (_value: string | undefined, pa: UserProjectAssignment) => (
               <Popconfirm
                 title="Remove from project?"
                 onConfirm={() =>
@@ -229,14 +236,14 @@ const MembersManagement: React.FC = observer(() => {
           {
             title: 'Name',
             dataIndex: 'full_name',
-            render: (v: string | null) => v || '\u2014',
+            render: (v: string | null) => v ?? '\u2014',
           },
           { title: 'Email', dataIndex: 'email' },
           {
             title: 'Role',
             dataIndex: 'role',
             width: 160,
-            render: (_: unknown, record: UserListItemWithProjects) =>
+            render: (_value: GlobalRole, record: UserListItemWithProjects) =>
               record.role === 'ADMIN' ? (
                 <Tag color={ROLE_COLOR[record.role]}>{record.role}</Tag>
               ) : (
@@ -265,18 +272,21 @@ const MembersManagement: React.FC = observer(() => {
           {
             title: 'Projects',
             width: 120,
-            render: (_: unknown, record: UserListItemWithProjects) =>
+            render: (
+              _value: string | undefined,
+              record: UserListItemWithProjects
+            ) =>
               record.role === 'ADMIN' ? (
                 <Tag color="blue">Full access</Tag>
               ) : (
-                `${record.project_assignments.length} project${record.project_assignments.length !== 1 ? 's' : ''}`
+                `${String(record.project_assignments.length)} project${record.project_assignments.length !== 1 ? 's' : ''}`
               ),
           },
           {
             title: 'Status',
             dataIndex: 'is_active',
             width: 100,
-            render: (_: unknown, record: UserListItemWithProjects) => (
+            render: (_value: boolean, record: UserListItemWithProjects) => (
               <Switch
                 checked={record.is_active}
                 checkedChildren="Active"
@@ -295,7 +305,10 @@ const MembersManagement: React.FC = observer(() => {
           {
             title: '',
             width: 160,
-            render: (_: unknown, record: UserListItemWithProjects) =>
+            render: (
+              _value: string | undefined,
+              record: UserListItemWithProjects
+            ) =>
               record.role === 'ADMIN' ? (
                 <Tooltip title="Admins have full access to all projects">
                   <Button type="link" size="small" disabled>
@@ -319,7 +332,7 @@ const MembersManagement: React.FC = observer(() => {
       />
 
       <Modal
-        title={`Add ${selectedUser?.full_name || selectedUser?.email || ''} to Project`}
+        title={`Add ${selectedUser?.full_name ?? selectedUser?.email ?? ''} to Project`}
         open={modalOpen}
         onCancel={() => {
           setModalOpen(false);
@@ -332,7 +345,9 @@ const MembersManagement: React.FC = observer(() => {
         <Form
           form={form}
           layout="vertical"
-          onFinish={(v) => addToProject.mutate(v)}
+          onFinish={(v: { project_id: number; role: RoleProject }) =>
+            addToProject.mutate(v)
+          }
         >
           <Form.Item
             name="project_id"

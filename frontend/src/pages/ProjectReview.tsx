@@ -45,7 +45,8 @@ const ProjectReview: React.FC = observer(() => {
 
   const { data: project } = useQuery<Project>({
     queryKey: ['project', projectId],
-    queryFn: () => api.get(`/projects/${projectId}`).then((r) => r.data),
+    queryFn: () =>
+      api.get<Project>(`/projects/${String(projectId)}`).then((r) => r.data),
     enabled: !!projectId,
   });
 
@@ -54,7 +55,7 @@ const ProjectReview: React.FC = observer(() => {
     try {
       const params = statusFilter ? `?status=${statusFilter}` : '';
       const res = await api.get<AnnotationListResponse>(
-        `/projects/${projectId}/annotations${params}`
+        `/projects/${String(projectId)}/annotations${params}`
       );
       setAnnotations(res.data.items);
       setAnnotationsTotal(res.data.total);
@@ -66,7 +67,7 @@ const ProjectReview: React.FC = observer(() => {
   }, [projectId, statusFilter, message]);
 
   useEffect(() => {
-    fetchAnnotations();
+    void fetchAnnotations();
   }, [fetchAnnotations]);
 
   const handleReview = async (
@@ -75,11 +76,11 @@ const ProjectReview: React.FC = observer(() => {
     reviewNote?: string
   ) => {
     try {
-      await api.post(`/annotations/${annotationId}/review`, {
+      await api.post(`/annotations/${String(annotationId)}/review`, {
         status,
-        review_note: reviewNote || null,
+        review_note: reviewNote ?? null,
       });
-      fetchAnnotations();
+      void fetchAnnotations();
       setSelectedRowKeys((prev) => prev.filter((k) => k !== annotationId));
     } catch {
       message.error('Failed to review annotation');
@@ -92,7 +93,7 @@ const ProjectReview: React.FC = observer(() => {
     }
     setSelectedRowKeys([]);
     message.success(
-      `${selectedRowKeys.length} annotations ${status.toLowerCase()}`
+      `${String(selectedRowKeys.length)} annotations ${status.toLowerCase()}`
     );
   };
 
@@ -139,9 +140,7 @@ const ProjectReview: React.FC = observer(() => {
             >
               {lang}
             </Tag>
-            <Typography.Text style={{ fontSize: 12 }}>
-              {String(text)}
-            </Typography.Text>
+            <Typography.Text style={{ fontSize: 12 }}>{text}</Typography.Text>
           </div>
         ))}
       </div>
@@ -189,7 +188,7 @@ const ProjectReview: React.FC = observer(() => {
               <Button
                 type="primary"
                 icon={<CheckOutlined />}
-                onClick={() => handleBatchReview('APPROVED')}
+                onClick={() => void handleBatchReview('APPROVED')}
                 style={{ background: themeToken.colorSuccess }}
               >
                 Approve All
@@ -197,7 +196,7 @@ const ProjectReview: React.FC = observer(() => {
               <Button
                 danger
                 icon={<CloseOutlined />}
-                onClick={() => handleBatchReview('REJECTED')}
+                onClick={() => void handleBatchReview('REJECTED')}
               >
                 Reject All
               </Button>
@@ -275,18 +274,18 @@ const ProjectReview: React.FC = observer(() => {
               title: 'Task',
               dataIndex: 'task_id',
               width: 80,
-              render: (v: number) => `#${v}`,
+              render: (v: number) => `#${String(v)}`,
             },
             {
               title: 'Annotator',
-              render: (_: unknown, r: AnnotationListItem) =>
-                r.user_full_name || r.user_email,
+              render: (_value: string | undefined, r: AnnotationListItem) =>
+                r.user_full_name ?? r.user_email,
             },
             {
               title: 'Preview',
-              render: (_: unknown, r: AnnotationListItem) => {
+              render: (_value: string | undefined, r: AnnotationListItem) => {
                 if (project?.type === 'NER') {
-                  const entities = r.result as unknown as NEREntity[];
+                  const entities = r.result as NEREntity[];
                   return Array.isArray(entities) ? (
                     <Space size={2}>
                       {entities.slice(0, 3).map((e, i) => (
@@ -348,7 +347,7 @@ const ProjectReview: React.FC = observer(() => {
             {
               title: 'Actions',
               width: 120,
-              render: (_: unknown, r: AnnotationListItem) =>
+              render: (_value: string | undefined, r: AnnotationListItem) =>
                 r.status === 'SUBMITTED' ? (
                   <Space>
                     <Tooltip title="Approve">
@@ -356,7 +355,7 @@ const ProjectReview: React.FC = observer(() => {
                         type="text"
                         icon={<CheckOutlined />}
                         style={{ color: themeToken.colorSuccess }}
-                        onClick={() => handleReview(r.id, 'APPROVED')}
+                        onClick={() => void handleReview(r.id, 'APPROVED')}
                         size="small"
                       />
                     </Tooltip>
@@ -387,7 +386,7 @@ const ProjectReview: React.FC = observer(() => {
           setRejectNote('');
           setRejectingId(null);
         }}
-        onOk={handleRejectWithNote}
+        onOk={() => void handleRejectWithNote()}
       >
         <Input.TextArea
           placeholder="Reason for rejection (optional, visible to annotator)..."

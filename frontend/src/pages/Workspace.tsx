@@ -38,6 +38,8 @@ import { usePresence } from '../hooks/usePresence';
 import api from '../api/client';
 import {
   isProject,
+  type NERAnnotationResult,
+  type TranslationAnnotationResult,
   type Project,
   type TaskListItem,
   type TaskListResponse,
@@ -75,7 +77,7 @@ const Workspace: React.FC = observer(() => {
   const { data: project } = useQuery<Project>({
     queryKey: ['project', projectId],
     queryFn: async () => {
-      const res = await api.get(`/projects/${projectId}`);
+      const res = await api.get<Project>(`/projects/${String(projectId)}`);
       if (!isProject(res.data)) throw new Error('Invalid project');
       return res.data;
     },
@@ -87,15 +89,15 @@ const Workspace: React.FC = observer(() => {
       queryKey: ['workspace-tasks', projectId, page],
       queryFn: () =>
         api
-          .get(
-            `/tasks/projects/${projectId}/tasks?page=${page}&page_size=${pageSize}`
+          .get<TaskListResponse>(
+            `/tasks/projects/${String(projectId)}/tasks?page=${String(page)}&page_size=${String(pageSize)}`
           )
           .then((r) => r.data),
       enabled: !!projectId,
     });
 
-  const tasks = useMemo(() => tasksData?.items || [], [tasksData?.items]);
-  const totalTasks = tasksData?.total || 0;
+  const tasks = useMemo(() => tasksData?.items ?? [], [tasksData?.items]);
+  const totalTasks = tasksData?.total ?? 0;
 
   // Filter tasks client-side for search and status
   const filteredTasks = useMemo(() => {
@@ -134,7 +136,7 @@ const Workspace: React.FC = observer(() => {
   }, [selectedTaskId, sendEditing]);
 
   const selectedTask = useMemo(
-    () => tasks.find((t) => t.id === selectedTaskId) || null,
+    () => tasks.find((t) => t.id === selectedTaskId) ?? null,
     [tasks, selectedTaskId]
   );
 
@@ -143,12 +145,18 @@ const Workspace: React.FC = observer(() => {
   const progressPercent =
     totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
 
-  const handleSubmit = async (result: unknown) => {
+  const handleSubmit = async (
+    result: NERAnnotationResult | TranslationAnnotationResult
+  ) => {
     if (!selectedTask) return;
-    await api.post(`/tasks/${selectedTask.id}/annotations`, { result });
-    await api.post(`/annotations/${selectedTask.id}/submit`).catch(() => {});
+    await api.post(`/tasks/${String(selectedTask.id)}/annotations`, { result });
+    await api
+      .post(`/annotations/${String(selectedTask.id)}/submit`)
+      .catch(() => undefined);
     sendSubmitted(selectedTask.id);
-    queryClient.invalidateQueries({ queryKey: ['workspace-tasks', projectId] });
+    void queryClient.invalidateQueries({
+      queryKey: ['workspace-tasks', projectId],
+    });
     // Move to next task
     const idx = filteredTasks.findIndex((t) => t.id === selectedTaskId);
     if (idx >= 0 && idx < filteredTasks.length - 1) {
@@ -252,7 +260,7 @@ const Workspace: React.FC = observer(() => {
           <div
             style={{
               height: '100%',
-              width: `${progressPercent}%`,
+              width: `${String(progressPercent)}%`,
               background: themeToken.colorPrimary,
               borderRadius: 2,
               transition: 'width 0.3s',
@@ -360,7 +368,7 @@ const Workspace: React.FC = observer(() => {
                   <span
                     style={{
                       fontSize: 11,
-                      color: STATUS_STYLES[status.color]?.color,
+                      color: STATUS_STYLES[status.color].color,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 4,
@@ -371,7 +379,7 @@ const Workspace: React.FC = observer(() => {
                         width: 6,
                         height: 6,
                         borderRadius: '50%',
-                        backgroundColor: STATUS_STYLES[status.color]?.color,
+                        backgroundColor: STATUS_STYLES[status.color].color,
                         display: 'inline-block',
                       }}
                     />
@@ -449,7 +457,10 @@ const Workspace: React.FC = observer(() => {
           {presenceUsers.length > 0 && (
             <Tooltip
               title={presenceUsers
-                .map((u) => `${u.name}${u.task_id ? ` (#${u.task_id})` : ''}`)
+                .map(
+                  (u) =>
+                    `${u.name}${u.task_id ? ` (#${String(u.task_id)})` : ''}`
+                )
                 .join(', ')}
             >
               <Badge
@@ -480,7 +491,7 @@ const Workspace: React.FC = observer(() => {
             />
           </Tooltip>
           <span style={{ fontSize: 12 }}>
-            {selectedTask ? `#${selectedTask.id}` : '--'}
+            {selectedTask ? `#${String(selectedTask.id)}` : '--'}
           </span>
           <Tooltip title="Next (↓)">
             <Button
@@ -526,7 +537,9 @@ const Workspace: React.FC = observer(() => {
                 project_id: selectedTask.project_id,
               }}
               config={project.config}
-              onSubmit={handleSubmit}
+              onSubmit={(result: TranslationAnnotationResult) =>
+                void handleSubmit(result)
+              }
             />
           ) : (
             <NEREditor
@@ -536,7 +549,9 @@ const Workspace: React.FC = observer(() => {
                 project_id: selectedTask.project_id,
               }}
               config={project.config}
-              onSubmit={handleSubmit}
+              onSubmit={(result: NERAnnotationResult) =>
+                void handleSubmit(result)
+              }
             />
           )}
         </div>
@@ -582,7 +597,7 @@ const Workspace: React.FC = observer(() => {
     <div style={{ height: 'calc(100vh - 56px)', display: 'flex' }}>
       {taskListOpen && taskListPanel}
       {editorPanel}
-      {contextOpen && selectedTask && project && (
+      {contextOpen && selectedTask && (
         <ContextPanel
           task={selectedTask}
           project={project}

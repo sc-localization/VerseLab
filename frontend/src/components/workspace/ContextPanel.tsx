@@ -34,7 +34,9 @@ const ContextPanel: React.FC<Props> = observer(
     const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
       queryKey: ['glossary', project.id],
       queryFn: () =>
-        api.get(`/projects/${project.id}/glossary`).then((r) => r.data),
+        api
+          .get(`/projects/${String(project.id)}/glossary`)
+          .then((r) => r.data as GlossaryTerm[]),
       staleTime: 60_000,
     });
 
@@ -52,10 +54,10 @@ const ContextPanel: React.FC<Props> = observer(
       queryKey: ['translation-memory', project.id, sourceText.slice(0, 50)],
       queryFn: () =>
         api
-          .get(`/projects/${project.id}/translation-memory`, {
+          .get(`/projects/${String(project.id)}/translation-memory`, {
             params: { query: sourceText.slice(0, 100), limit: 5 },
           })
-          .then((r) => r.data),
+          .then((r) => r.data as TranslationMemoryMatch[]),
       enabled: !!sourceText && project.type === 'TRANSLATION',
       staleTime: 120_000,
     });
@@ -218,7 +220,7 @@ const ContextPanel: React.FC<Props> = observer(
                           {lang}
                         </Tag>
                         <Typography.Text style={{ fontSize: 12 }}>
-                          {String(text)}
+                          {text}
                         </Typography.Text>
                       </div>
                     ))}

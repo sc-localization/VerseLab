@@ -38,7 +38,9 @@ const AuditLog: React.FC = observer(() => {
       params.set('page_size', String(pageSize));
       if (actionFilter) params.set('action', actionFilter);
       if (resourceTypeFilter) params.set('resource_type', resourceTypeFilter);
-      return api.get(`/audit-log?${params.toString()}`).then((r) => r.data);
+      return api
+        .get<AuditLogListResponse>(`/audit-log?${params.toString()}`)
+        .then((r) => r.data);
     },
   });
 
@@ -84,13 +86,13 @@ const AuditLog: React.FC = observer(() => {
       </Space>
 
       <Table<AuditLogItem>
-        dataSource={data?.items || []}
+        dataSource={data?.items ?? []}
         rowKey="id"
         loading={isLoading}
         pagination={{
           current: page,
           pageSize,
-          total: data?.total || 0,
+          total: data?.total ?? 0,
           onChange: setPage,
           showSizeChanger: false,
         }}
@@ -105,7 +107,7 @@ const AuditLog: React.FC = observer(() => {
             title: 'User',
             dataIndex: 'user_email',
             width: 200,
-            render: (v: string | null) => v || '\u2014',
+            render: (v: string | null) => v ?? '\u2014',
           },
           {
             title: 'Action',
@@ -116,10 +118,8 @@ const AuditLog: React.FC = observer(() => {
           {
             title: 'Resource',
             width: 160,
-            render: (_: unknown, record: AuditLogItem) =>
-              record.resource_type
-                ? `${record.resource_type}${record.resource_id ? ` #${record.resource_id}` : ''}`
-                : '\u2014',
+            render: (_value: string | undefined, record: AuditLogItem) =>
+              `${record.resource_type}${record.resource_id !== null ? ` #${String(record.resource_id)}` : ''}`,
           },
           {
             title: 'Details',

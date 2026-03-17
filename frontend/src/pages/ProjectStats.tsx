@@ -47,25 +47,34 @@ const ProjectStats: React.FC = observer(() => {
 
   const { data: stats, isLoading } = useQuery<ProjectStatsType>({
     queryKey: ['project-stats', projectId],
-    queryFn: () => api.get(`/projects/${projectId}/stats`).then((r) => r.data),
+    queryFn: () =>
+      api
+        .get<ProjectStatsType>(`/projects/${String(projectId)}/stats`)
+        .then((r) => r.data),
   });
 
   const { data: annotatorStats = [] } = useQuery<AnnotatorStats[]>({
     queryKey: ['annotator-stats', projectId],
     queryFn: () =>
-      api.get(`/projects/${projectId}/annotator-stats`).then((r) => r.data),
+      api
+        .get<AnnotatorStats[]>(`/projects/${String(projectId)}/annotator-stats`)
+        .then((r) => r.data),
   });
 
   const { data: timeline = [] } = useQuery<TimelineEntry[]>({
     queryKey: ['stats-timeline', projectId],
     queryFn: () =>
-      api.get(`/projects/${projectId}/stats/timeline`).then((r) => r.data),
+      api
+        .get<TimelineEntry[]>(`/projects/${String(projectId)}/stats/timeline`)
+        .then((r) => r.data),
   });
 
   const { data: labelStats = [] } = useQuery<LabelEntry[]>({
     queryKey: ['stats-labels', projectId],
     queryFn: () =>
-      api.get(`/projects/${projectId}/stats/labels`).then((r) => r.data),
+      api
+        .get<LabelEntry[]>(`/projects/${String(projectId)}/stats/labels`)
+        .then((r) => r.data),
   });
 
   if (isLoading) {
@@ -149,7 +158,7 @@ const ProjectStats: React.FC = observer(() => {
             <Progress
               type="circle"
               percent={stats.progress_percent}
-              format={(pct) => `${pct}%`}
+              format={(pct) => `${String(pct)}%`}
               strokeColor={tokens.colors.primary}
               size={160}
             />
@@ -188,7 +197,8 @@ const ProjectStats: React.FC = observer(() => {
               columns={[
                 {
                   title: 'Annotator',
-                  render: (_, r: AnnotatorStats) => r.full_name || r.email,
+                  render: (_value: string | undefined, r: AnnotatorStats) =>
+                    r.full_name ?? r.email,
                 },
                 {
                   title: 'Total',
@@ -199,7 +209,7 @@ const ProjectStats: React.FC = observer(() => {
                 {
                   title: 'Status',
                   width: 180,
-                  render: (_, r: AnnotatorStats) => (
+                  render: (_value: string | undefined, r: AnnotatorStats) => (
                     <>
                       <Tag color="success">{r.approved}</Tag>
                       <Tag color="error">{r.rejected}</Tag>
@@ -235,7 +245,7 @@ const ProjectStats: React.FC = observer(() => {
                   gap: 0,
                   minWidth: 0,
                 }}
-                title={`${entry.date}: ${entry.total} total, ${entry.approved} approved`}
+                title={`${entry.date}: ${String(entry.total)} total, ${String(entry.approved)} approved`}
               >
                 <div
                   style={{
@@ -249,7 +259,7 @@ const ProjectStats: React.FC = observer(() => {
                   <div
                     style={{
                       width: '100%',
-                      height: `${(entry.approved / timelineMax) * 100}%`,
+                      height: `${String((entry.approved / timelineMax) * 100)}%`,
                       background: tokens.colors.success,
                       borderRadius: '2px 2px 0 0',
                       minHeight: entry.approved > 0 ? 2 : 0,
@@ -258,7 +268,7 @@ const ProjectStats: React.FC = observer(() => {
                   <div
                     style={{
                       width: '100%',
-                      height: `${((entry.total - entry.approved) / timelineMax) * 100}%`,
+                      height: `${String(((entry.total - entry.approved) / timelineMax) * 100)}%`,
                       background: themeToken.colorBorderSecondary,
                       minHeight: entry.total - entry.approved > 0 ? 2 : 0,
                     }}
@@ -309,7 +319,7 @@ const ProjectStats: React.FC = observer(() => {
         <Card title="Entity Label Distribution">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {labelStats.map((entry) => {
-              const maxCount = labelStats[0]?.count || 1;
+              const maxCount = labelStats[0]?.count ?? 1;
               return (
                 <div
                   key={entry.label}
@@ -333,7 +343,7 @@ const ProjectStats: React.FC = observer(() => {
                     <div
                       style={{
                         height: '100%',
-                        width: `${(entry.count / maxCount) * 100}%`,
+                        width: `${String((entry.count / maxCount) * 100)}%`,
                         background:
                           LABEL_COLORS[entry.label] || themeToken.colorPrimary,
                         borderRadius: 4,

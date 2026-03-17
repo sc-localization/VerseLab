@@ -28,8 +28,8 @@ const TranslationEditor: React.FC<Props> = observer(
   ({ task, config, onSubmit }) => {
     const { token: themeToken } = theme.useToken();
     const targetLangs = useMemo(
-      () => config?.target_languages || [],
-      [config?.target_languages]
+      () => config.target_languages ?? [],
+      [config.target_languages]
     );
     const [activeTab, setActiveTab] = useState(targetLangs[0]);
     const [translations, setTranslations] = useState<Record<string, string>>(
@@ -44,7 +44,9 @@ const TranslationEditor: React.FC<Props> = observer(
     const { data: existingAnnotations = [] } = useQuery<TaskAnnotation[]>({
       queryKey: ['task-annotations', task.id],
       queryFn: () =>
-        api.get(`/tasks/${task.id}/annotations`).then((r) => r.data),
+        api
+          .get(`/tasks/${String(task.id)}/annotations`)
+          .then((r) => r.data as TaskAnnotation[]),
       enabled: !!task.id,
     });
 
@@ -58,7 +60,9 @@ const TranslationEditor: React.FC<Props> = observer(
     const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
       queryKey: ['glossary', task.project_id],
       queryFn: () =>
-        api.get(`/projects/${task.project_id}/glossary`).then((r) => r.data),
+        api
+          .get(`/projects/${String(task.project_id)}/glossary`)
+          .then((r) => r.data as GlossaryTerm[]),
       staleTime: 60_000,
     });
 
@@ -79,9 +83,9 @@ const TranslationEditor: React.FC<Props> = observer(
         const own = existingAnnotations.find(
           (a) => a.user_id === authStore.user?.id
         );
-        const source = own || existingAnnotations[0];
+        const source = own ?? existingAnnotations[0];
         const result = source.result as Record<string, string>;
-        if (result && typeof result === 'object') {
+        if (typeof result === 'object') {
           targetLangs.forEach((lang) => {
             if (result[lang]) initial[lang] = result[lang];
           });
@@ -228,7 +232,7 @@ const TranslationEditor: React.FC<Props> = observer(
           >
             <Space>
               <span style={{ fontWeight: 600, fontSize: 13 }}>
-                SOURCE ({config?.source_language || 'en'})
+                SOURCE ({config.source_language ?? 'en'})
               </span>
               <span
                 style={{
@@ -349,7 +353,7 @@ const TranslationEditor: React.FC<Props> = observer(
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {otherSuggestions.map((ann) => {
                   const result = ann.result as Record<string, string>;
-                  const text = result?.[activeTab];
+                  const text = result[activeTab];
                   if (!text) return null;
                   return (
                     <div
@@ -376,7 +380,7 @@ const TranslationEditor: React.FC<Props> = observer(
                             color: 'var(--ant-color-text-secondary)',
                           }}
                         >
-                          {ann.user_full_name || ann.user_email}
+                          {ann.user_full_name ?? ann.user_email}
                         </span>
                         <Tag
                           color={

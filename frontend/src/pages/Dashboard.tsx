@@ -50,12 +50,13 @@ const Dashboard: React.FC = observer(() => {
 
   const { data: projects = [], isLoading } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/projects').then((r) => r.data),
+    queryFn: () => api.get<Project[]>('/projects').then((r) => r.data),
   });
 
   const { data: overview } = useQuery<OverviewStats>({
     queryKey: ['overview-stats'],
-    queryFn: () => api.get('/overview-stats').then((r) => r.data),
+    queryFn: () =>
+      api.get<OverviewStats>('/overview-stats').then((r) => r.data),
   });
 
   // Fetch stats for each project for progress bars
@@ -66,7 +67,9 @@ const Dashboard: React.FC = observer(() => {
       await Promise.all(
         projects.map(async (p) => {
           try {
-            const res = await api.get(`/projects/${p.id}/stats`);
+            const res = await api.get<ProjectStats>(
+              `/projects/${String(p.id)}/stats`
+            );
             stats[p.id] = res.data;
           } catch {
             // ignore
@@ -93,7 +96,7 @@ const Dashboard: React.FC = observer(() => {
       return api.post('/projects', { ...rest, config });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      void queryClient.invalidateQueries({ queryKey: ['projects'] });
       setModalOpen(false);
       form.resetFields();
     },
@@ -119,8 +122,12 @@ const Dashboard: React.FC = observer(() => {
   const lastActiveProject =
     projects.length > 0
       ? projects.reduce((best, p) => {
-          const s = projectStats[p.id];
-          const bS = projectStats[best.id];
+          const s = (projectStats as Record<number, ProjectStats | undefined>)[
+            p.id
+          ];
+          const bS = (projectStats as Record<number, ProjectStats | undefined>)[
+            best.id
+          ];
           if (!s) return best;
           if (!bS) return p;
           if (
@@ -142,7 +149,9 @@ const Dashboard: React.FC = observer(() => {
             size="large"
             icon={<AppstoreOutlined />}
             onClick={() =>
-              navigate(`/projects/${lastActiveProject.id}/workspace`)
+              void navigate(
+                `/projects/${String(lastActiveProject.id)}/workspace`
+              )
             }
           >
             Continue: {lastActiveProject.name}
@@ -279,8 +288,10 @@ const Dashboard: React.FC = observer(() => {
       ) : (
         <Row gutter={[16, 16]}>
           {filteredProjects.map((project, i) => {
-            const stats = projectStats[project.id];
-            const progress = stats?.progress_percent || 0;
+            const stats = (
+              projectStats as Record<number, ProjectStats | undefined>
+            )[project.id];
+            const progress = stats?.progress_percent ?? 0;
             return (
               <Col xs={24} sm={12} lg={8} key={project.id}>
                 <motion.div
@@ -297,7 +308,9 @@ const Dashboard: React.FC = observer(() => {
                           type="link"
                           icon={<AppstoreOutlined />}
                           onClick={() =>
-                            navigate(`/projects/${project.id}/workspace`)
+                            void navigate(
+                              `/projects/${String(project.id)}/workspace`
+                            )
                           }
                         >
                           Workspace
@@ -308,7 +321,7 @@ const Dashboard: React.FC = observer(() => {
                         type="link"
                         icon={<BarChartOutlined />}
                         onClick={() =>
-                          navigate(`/projects/${project.id}/stats`)
+                          void navigate(`/projects/${String(project.id)}/stats`)
                         }
                       >
                         Stats
@@ -320,7 +333,9 @@ const Dashboard: React.FC = observer(() => {
                               type="link"
                               icon={<SettingOutlined />}
                               onClick={() =>
-                                navigate(`/projects/${project.id}/settings`)
+                                void navigate(
+                                  `/projects/${String(project.id)}/settings`
+                                )
                               }
                             >
                               Settings
@@ -417,7 +432,12 @@ const Dashboard: React.FC = observer(() => {
         <Form
           form={form}
           layout="vertical"
-          onFinish={(values) => createProject.mutate(values)}
+          onFinish={(values: {
+            name: string;
+            type: ProjectType;
+            source_language?: string;
+            target_languages?: string[];
+          }) => createProject.mutate(values)}
           initialValues={{ type: 'TRANSLATION' }}
         >
           <Form.Item
@@ -437,7 +457,9 @@ const Dashboard: React.FC = observer(() => {
           </Form.Item>
           <Form.Item
             noStyle
-            shouldUpdate={(prev, cur) => prev.type !== cur.type}
+            shouldUpdate={(prev: { type: string }, cur: { type: string }) =>
+              prev.type !== cur.type
+            }
           >
             {({ getFieldValue }) =>
               getFieldValue('type') === 'TRANSLATION' && (
