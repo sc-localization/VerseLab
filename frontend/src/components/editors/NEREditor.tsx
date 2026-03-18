@@ -20,9 +20,11 @@ import { motion } from 'framer-motion';
 import type {
   NEREntity,
   NERAnnotationResult,
+  NERTaskData,
   Task,
   ProjectConfig,
 } from '../../types/api';
+import { isNERTaskData } from '../../types/api';
 import { tokens } from '../../styles/design-tokens';
 import { LABEL_COLORS } from '../../types/domain';
 
@@ -70,16 +72,14 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
   const [dragEnd, setDragEnd] = useState<number | null>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
 
-  const text = 'text' in task.data ? (task.data as { text: string }).text : '';
+  const text = isNERTaskData(task.data) ? task.data.text : '';
   const tokensArr = useMemo(() => text.split(/(\s+)/), [text]);
 
   // Pre-populated entities from task data
   const preEntities = useMemo(() => {
-    if (
-      'entities' in task.data &&
-      Array.isArray((task.data as Record<string, unknown>).entities)
-    ) {
-      return (task.data as { entities: NEREntity[] }).entities;
+    if (isNERTaskData(task.data)) {
+      const data = task.data as NERTaskData & { entities?: NEREntity[] };
+      if (Array.isArray(data.entities)) return data.entities;
     }
     return [];
   }, [task.data]);

@@ -36,6 +36,7 @@ import type {
   OverviewStats,
   ProjectStats,
 } from '../types/api';
+import { projectTypeColor, ProjectRoles, ProjectTypes } from '../types/domain';
 import { tokens } from '../styles/design-tokens';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import { motion } from 'framer-motion';
@@ -326,7 +327,8 @@ const Dashboard: React.FC = observer(() => {
                       >
                         Stats
                       </Button>,
-                      ...(authStore.isAdmin || project.my_role === 'MANAGER'
+                      ...(authStore.isAdmin ||
+                      project.my_role === ProjectRoles.MANAGER
                         ? [
                             <Button
                               key="settings"
@@ -366,7 +368,7 @@ const Dashboard: React.FC = observer(() => {
                         <Space>
                           {project.name}
                           <Tag
-                            color={project.type === 'NER' ? 'magenta' : 'blue'}
+                            color={projectTypeColor(project.type)}
                             style={{ fontSize: 11 }}
                           >
                             {project.type}
@@ -462,7 +464,7 @@ const Dashboard: React.FC = observer(() => {
             }
           >
             {({ getFieldValue }) =>
-              getFieldValue('type') === 'TRANSLATION' && (
+              getFieldValue('type') === ProjectTypes.TRANSLATION && (
                 <>
                   <Form.Item
                     name="source_language"

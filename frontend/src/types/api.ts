@@ -8,11 +8,13 @@ import type {
   ProjectType,
   AnnotationStatus,
   ImportStatus,
+  VoteValue,
   NotificationType,
   NotificationResourceType,
   AuditAction,
   AuditResourceType,
 } from './domain';
+import { ProjectTypes } from './domain';
 
 // Re-export enums for consumers that import from api.ts
 export type {
@@ -21,6 +23,7 @@ export type {
   ProjectType,
   AnnotationStatus,
   ImportStatus,
+  VoteValue,
 };
 
 // --- Auth ---
@@ -167,7 +170,7 @@ export interface TaskAnnotation {
   updated_at: string;
   votes_up: number;
   votes_down: number;
-  user_vote: number | null;
+  user_vote: VoteValue | null;
 }
 
 export interface AnnotationListResponse {
@@ -315,6 +318,24 @@ export function isAxiosError(e: unknown): e is AxiosError<ApiErrorDetail> {
   );
 }
 
+// --- TaskData type guards ---
+
+export function isNERTaskData(data: TaskData): data is NERTaskData {
+  return 'text' in data;
+}
+
+export function isTranslationTaskData(
+  data: TaskData
+): data is TranslationTaskData {
+  return 'source' in data;
+}
+
+export function getTaskText(data: TaskData): string {
+  if (isNERTaskData(data)) return data.text;
+  if (isTranslationTaskData(data)) return data.source;
+  return '';
+}
+
 // --- Type guards ---
 
 export function isTokenResponse(data: unknown): data is TokenResponse {
@@ -349,7 +370,7 @@ export function isProject(data: unknown): data is Project {
   return (
     typeof d.id === 'number' &&
     typeof d.type === 'string' &&
-    (d.type === 'NER' || d.type === 'TRANSLATION')
+    (d.type === ProjectTypes.NER || d.type === ProjectTypes.TRANSLATION)
   );
 }
 

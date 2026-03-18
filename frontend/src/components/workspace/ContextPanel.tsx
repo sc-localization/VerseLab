@@ -4,6 +4,12 @@ import { observer } from 'mobx-react-lite';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { TaskListItem, Project, GlossaryTerm } from '../../types/api';
+import {
+  isNERTaskData,
+  isTranslationTaskData,
+  getTaskText,
+} from '../../types/api';
+import { ProjectTypes } from '../../types/domain';
 import type { GlobalToken } from 'antd';
 
 interface TranslationMemoryMatch {
@@ -24,12 +30,11 @@ function parseIniKey(key: string): string {
 
 const ContextPanel: React.FC<Props> = observer(
   ({ task, project, themeToken }) => {
-    const iniKey =
-      'original_id' in task.data
-        ? (task.data as { original_id?: string }).original_id
-        : 'key' in task.data
-          ? (task.data as { key?: string }).key
-          : null;
+    const iniKey = isNERTaskData(task.data)
+      ? ((task.data as { original_id?: string }).original_id ?? null)
+      : isTranslationTaskData(task.data)
+        ? task.data.key
+        : null;
 
     const { data: glossary = [] } = useQuery<GlossaryTerm[]>({
       queryKey: ['glossary', project.id],
@@ -40,12 +45,7 @@ const ContextPanel: React.FC<Props> = observer(
       staleTime: 60_000,
     });
 
-    const sourceText =
-      'text' in task.data
-        ? (task.data as { text: string }).text
-        : 'source' in task.data
-          ? (task.data as { source: string }).source
-          : '';
+    const sourceText = getTaskText(task.data);
 
     // Translation memory - fuzzy search similar approved translations
     const { data: tmMatches = [], isLoading: tmLoading } = useQuery<
@@ -58,7 +58,7 @@ const ContextPanel: React.FC<Props> = observer(
             params: { query: sourceText.slice(0, 100), limit: 5 },
           })
           .then((r) => r.data as TranslationMemoryMatch[]),
-      enabled: !!sourceText && project.type === 'TRANSLATION',
+      enabled: !!sourceText && project.type === ProjectTypes.TRANSLATION,
       staleTime: 120_000,
     });
 
@@ -166,7 +166,7 @@ const ContextPanel: React.FC<Props> = observer(
         </div>
 
         {/* Translation Memory */}
-        {project.type === 'TRANSLATION' && (
+        {project.type === ProjectTypes.TRANSLATION && (
           <>
             <Divider style={{ margin: '12px 0' }} />
             <Typography.Text

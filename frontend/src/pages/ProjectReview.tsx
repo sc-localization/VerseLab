@@ -25,9 +25,16 @@ import type {
   NERAnnotationResult,
   TranslationAnnotationResult,
   Project,
+  AnnotationStatus,
 } from '../types/api';
+import { getTaskText } from '../types/api';
 
-import { LABEL_COLORS } from '../types/domain';
+import {
+  LABEL_COLORS,
+  annotationStatusColor,
+  AnnotationStatuses,
+  ProjectTypes,
+} from '../types/domain';
 
 const ProjectReview: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -37,7 +44,9 @@ const ProjectReview: React.FC = observer(() => {
   const [annotations, setAnnotations] = useState<AnnotationListItem[]>([]);
   const [annotationsTotal, setAnnotationsTotal] = useState(0);
   const [annotationsLoading, setAnnotationsLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<string>('SUBMITTED');
+  const [statusFilter, setStatusFilter] = useState<AnnotationStatus | ''>(
+    AnnotationStatuses.SUBMITTED
+  );
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
@@ -213,7 +222,7 @@ const ProjectReview: React.FC = observer(() => {
             selectedRowKeys,
             onChange: setSelectedRowKeys,
             getCheckboxProps: (record: AnnotationListItem) => ({
-              disabled: record.status !== 'SUBMITTED',
+              disabled: record.status !== AnnotationStatuses.SUBMITTED,
             }),
           }}
           expandable={{
@@ -225,7 +234,7 @@ const ProjectReview: React.FC = observer(() => {
                 >
                   Content:
                 </Typography.Text>
-                {project?.type === 'NER'
+                {project?.type === ProjectTypes.NER
                   ? renderNERAnnotation(record.result as NERAnnotationResult)
                   : renderTranslationAnnotation(
                       record.result as TranslationAnnotationResult
@@ -243,11 +252,7 @@ const ProjectReview: React.FC = observer(() => {
                       Source text:
                     </Typography.Text>
                     <Typography.Text style={{ fontSize: 12 }}>
-                      {'text' in record.task_data
-                        ? (record.task_data as { text: string }).text
-                        : 'source' in record.task_data
-                          ? (record.task_data as { source: string }).source
-                          : ''}
+                      {getTaskText(record.task_data)}
                     </Typography.Text>
                   </div>
                 )}
@@ -284,7 +289,7 @@ const ProjectReview: React.FC = observer(() => {
             {
               title: 'Preview',
               render: (_value: string | undefined, r: AnnotationListItem) => {
-                if (project?.type === 'NER') {
+                if (project?.type === ProjectTypes.NER) {
                   const entities = r.result as NEREntity[];
                   return Array.isArray(entities) ? (
                     <Space size={2}>
@@ -323,20 +328,8 @@ const ProjectReview: React.FC = observer(() => {
               title: 'Status',
               dataIndex: 'status',
               width: 120,
-              render: (s: string) => (
-                <Tag
-                  color={
-                    s === 'APPROVED'
-                      ? 'success'
-                      : s === 'REJECTED'
-                        ? 'error'
-                        : s === 'SUBMITTED'
-                          ? 'warning'
-                          : 'default'
-                  }
-                >
-                  {s}
-                </Tag>
+              render: (s: AnnotationStatus) => (
+                <Tag color={annotationStatusColor(s)}>{s}</Tag>
               ),
             },
             {
@@ -348,7 +341,7 @@ const ProjectReview: React.FC = observer(() => {
               title: 'Actions',
               width: 120,
               render: (_value: string | undefined, r: AnnotationListItem) =>
-                r.status === 'SUBMITTED' ? (
+                r.status === AnnotationStatuses.SUBMITTED ? (
                   <Space>
                     <Tooltip title="Approve">
                       <Button

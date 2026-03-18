@@ -16,6 +16,8 @@ import type {
   GlossaryTerm,
   TaskAnnotation,
 } from '../../types/api';
+import { isTranslationTaskData } from '../../types/api';
+import { annotationStatusColor } from '../../types/domain';
 import { observer } from 'mobx-react-lite';
 
 interface Props {
@@ -36,9 +38,9 @@ const TranslationEditor: React.FC<Props> = observer(
       {}
     );
 
-    const sourceText =
-      'source' in task.data ? (task.data as { source: string }).source : '';
-    const iniKey = 'key' in task.data ? (task.data as { key: string }).key : '';
+    const translationData = isTranslationTaskData(task.data) ? task.data : null;
+    const sourceText = translationData?.source ?? '';
+    const iniKey = translationData?.key ?? '';
 
     // Fetch existing annotations for this task
     const { data: existingAnnotations = [] } = useQuery<TaskAnnotation[]>({
@@ -383,13 +385,7 @@ const TranslationEditor: React.FC<Props> = observer(
                           {ann.user_full_name ?? ann.user_email}
                         </span>
                         <Tag
-                          color={
-                            ann.status === 'APPROVED'
-                              ? 'success'
-                              : ann.status === 'REJECTED'
-                                ? 'error'
-                                : 'default'
-                          }
+                          color={annotationStatusColor(ann.status)}
                           style={{ fontSize: 9, padding: '0 3px', margin: 0 }}
                         >
                           {ann.status}

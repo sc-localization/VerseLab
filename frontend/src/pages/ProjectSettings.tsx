@@ -41,7 +41,12 @@ import type {
   Project,
 } from '../types/api';
 
-import { LABEL_COLORS } from '../types/domain';
+import {
+  LABEL_COLORS,
+  ProjectRoles,
+  ProjectTypes,
+  projectTypeColor,
+} from '../types/domain';
 
 const ProjectSettings: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -314,11 +319,11 @@ const ProjectSettings: React.FC = observer(() => {
               >
                 Type
               </Typography.Text>
-              <Tag color={project?.type === 'NER' ? 'magenta' : 'blue'}>
+              <Tag color={project ? projectTypeColor(project.type) : 'default'}>
                 {project?.type}
               </Tag>
             </div>
-            {project?.type === 'TRANSLATION' && (
+            {project?.type === ProjectTypes.TRANSLATION && (
               <>
                 <div style={{ marginBottom: 16 }}>
                   <Typography.Text
@@ -415,7 +420,7 @@ const ProjectSettings: React.FC = observer(() => {
           </Card>
 
           {/* Label config (NER projects) */}
-          {project?.type === 'NER' && (
+          {project?.type === ProjectTypes.NER && (
             <Card title="NER Labels" style={{ flex: 1, minWidth: 300 }}>
               {canManage && (
                 <div style={{ marginBottom: 12, display: 'flex', gap: 8 }}>
@@ -742,7 +747,8 @@ const ProjectSettings: React.FC = observer(() => {
                       title: 'Role',
                       dataIndex: 'role',
                       render: (_value: RoleProject, record: ProjectMember) => {
-                        const isTargetManager = record.role === 'MANAGER';
+                        const isTargetManager =
+                          record.role === ProjectRoles.MANAGER;
                         const locked = isTargetManager && !authStore.isAdmin;
                         return (
                           <Select
@@ -772,7 +778,8 @@ const ProjectSettings: React.FC = observer(() => {
                         record: ProjectMember
                       ) => {
                         const locked =
-                          record.role === 'MANAGER' && !authStore.isAdmin;
+                          record.role === ProjectRoles.MANAGER &&
+                          !authStore.isAdmin;
                         return (
                           <Popconfirm
                             title="Remove this member?"

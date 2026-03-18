@@ -30,6 +30,7 @@ import type {
   RoleProject,
   GlobalRole,
 } from '../../types/api';
+import { GlobalRoles } from '../../types/domain';
 
 const ROLE_COLOR: Record<GlobalRole, string> = {
   ADMIN: 'blue',
@@ -141,7 +142,7 @@ const MembersManagement: React.FC = observer(() => {
   if (isLoading) return <Skeleton active />;
 
   const expandedRowRender = (record: UserListItemWithProjects) => {
-    if (record.role === 'ADMIN') {
+    if (record.role === GlobalRoles.ADMIN) {
       return (
         <Typography.Text type="secondary">
           Admins have full access to all projects.
@@ -244,7 +245,7 @@ const MembersManagement: React.FC = observer(() => {
             dataIndex: 'role',
             width: 160,
             render: (_value: GlobalRole, record: UserListItemWithProjects) =>
-              record.role === 'ADMIN' ? (
+              record.role === GlobalRoles.ADMIN ? (
                 <Tag color={ROLE_COLOR[record.role]}>{record.role}</Tag>
               ) : (
                 <Select
@@ -276,7 +277,7 @@ const MembersManagement: React.FC = observer(() => {
               _value: string | undefined,
               record: UserListItemWithProjects
             ) =>
-              record.role === 'ADMIN' ? (
+              record.role === GlobalRoles.ADMIN ? (
                 <Tag color="blue">Full access</Tag>
               ) : (
                 `${String(record.project_assignments.length)} project${record.project_assignments.length !== 1 ? 's' : ''}`
@@ -292,7 +293,7 @@ const MembersManagement: React.FC = observer(() => {
                 checkedChildren="Active"
                 unCheckedChildren="Inactive"
                 onChange={() => toggleActive.mutate(record.id)}
-                disabled={record.role === 'ADMIN'}
+                disabled={record.role === GlobalRoles.ADMIN}
               />
             ),
           },
@@ -309,7 +310,7 @@ const MembersManagement: React.FC = observer(() => {
               _value: string | undefined,
               record: UserListItemWithProjects
             ) =>
-              record.role === 'ADMIN' ? (
+              record.role === GlobalRoles.ADMIN ? (
                 <Tooltip title="Admins have full access to all projects">
                   <Button type="link" size="small" disabled>
                     Add to Project

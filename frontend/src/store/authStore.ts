@@ -7,6 +7,7 @@ import {
   isUserProfile,
   type UserProfile,
 } from '../types/api';
+import { GlobalRoles } from '../types/domain';
 
 class AuthStore {
   isAuthenticated = !!localStorage.getItem('authToken');
@@ -146,7 +147,7 @@ class AuthStore {
   }
 
   get isAdmin() {
-    return this.user?.role === 'ADMIN';
+    return this.user?.role === GlobalRoles.ADMIN;
   }
 }
 

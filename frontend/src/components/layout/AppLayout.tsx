@@ -42,6 +42,7 @@ import { themeStore } from '../../store/themeStore';
 import { useProjectRole } from '../../contexts/ProjectContext';
 import api from '../../api/client';
 import type { Notification, NotificationListResponse } from '../../types/api';
+import { GlobalRoles } from '../../types/domain';
 import CommandPalette from '../CommandPalette';
 
 const { Header, Sider, Content } = Layout;
@@ -397,7 +398,7 @@ const AppLayout: React.FC = observer(() => {
                 <Typography.Text style={{ fontSize: 13 }}>
                   {user?.full_name ?? user?.email}
                 </Typography.Text>
-                {user?.role === 'ADMIN' && (
+                {user?.role === GlobalRoles.ADMIN && (
                   <Tag color="blue" style={{ margin: 0, fontSize: 11 }}>
                     ADMIN
                   </Tag>

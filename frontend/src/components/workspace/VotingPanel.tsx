@@ -26,8 +26,13 @@ import type {
   NERAnnotationResult,
   TranslationAnnotationResult,
   ProjectType,
+  VoteValue,
 } from '../../types/api';
-import { LABEL_COLORS } from '../../types/domain';
+import {
+  LABEL_COLORS,
+  annotationStatusColor,
+  ProjectTypes,
+} from '../../types/domain';
 
 interface Props {
   taskId: number;
@@ -50,7 +55,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
     enabled: !!taskId,
   });
 
-  const handleVote = async (annotationId: number, value: 1 | -1) => {
+  const handleVote = async (annotationId: number, value: VoteValue) => {
     await api.post(`/annotations/${String(annotationId)}/vote`, { value });
     await queryClient.invalidateQueries({
       queryKey: ['task-annotations', taskId],
@@ -159,15 +164,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                     {ann.user_full_name ?? ann.user_email}
                   </Typography.Text>
                   <Tag
-                    color={
-                      ann.status === 'APPROVED'
-                        ? 'success'
-                        : ann.status === 'REJECTED'
-                          ? 'error'
-                          : ann.status === 'SUBMITTED'
-                            ? 'warning'
-                            : 'default'
-                    }
+                    color={annotationStatusColor(ann.status)}
                     style={{ fontSize: 10, padding: '0 4px', margin: 0 }}
                   >
                     {ann.status}
@@ -185,7 +182,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
 
               {/* Content */}
               <div style={{ marginBottom: 8 }}>
-                {projectType === 'NER'
+                {projectType === ProjectTypes.NER
                   ? renderNERResult(ann.result as NERAnnotationResult)
                   : renderTranslationResult(
                       ann.result as TranslationAnnotationResult

@@ -38,14 +38,19 @@ import { usePresence } from '../hooks/usePresence';
 import api from '../api/client';
 import {
   isProject,
+  getTaskText,
   type NERAnnotationResult,
   type TranslationAnnotationResult,
   type Project,
   type TaskListItem,
   type TaskListResponse,
 } from '../types/api';
-
-type StatusFilter = '' | 'pending' | 'in_progress' | 'final';
+import {
+  ProjectTypes,
+  projectTypeColor,
+  taskStatus,
+  type TaskStatusFilter,
+} from '../types/domain';
 
 const Workspace: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -55,7 +60,7 @@ const Workspace: React.FC = observer(() => {
   const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
+  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('');
   const [taskListOpen, setTaskListOpen] = useState(true);
   const [contextOpen, setContextOpen] = useState(true);
   const pageSize = 50;
@@ -105,12 +110,7 @@ const Workspace: React.FC = observer(() => {
     if (search) {
       const q = search.toLowerCase();
       result = result.filter((t) => {
-        const text =
-          'text' in t.data
-            ? (t.data as { text: string }).text
-            : 'source' in t.data
-              ? (t.data as { source: string }).source
-              : '';
+        const text = getTaskText(t.data);
         return text.toLowerCase().includes(q) || String(t.id).includes(q);
       });
     }
@@ -196,17 +196,8 @@ const Workspace: React.FC = observer(() => {
     return () => window.removeEventListener('keydown', handler);
   });
 
-  const getTaskStatus = (t: TaskListItem) => {
-    if (t.has_final) return { color: 'success' as const, text: 'Approved' };
-    if (t.annotation_count > 0)
-      return { color: 'processing' as const, text: 'In Progress' };
-    return { color: 'default' as const, text: 'Pending' };
-  };
-
   const getTaskPreview = (t: TaskListItem) => {
-    if ('text' in t.data) return (t.data as { text: string }).text;
-    if ('source' in t.data) return (t.data as { source: string }).source;
-    return JSON.stringify(t.data).slice(0, 80);
+    return getTaskText(t.data) || JSON.stringify(t.data).slice(0, 80);
   };
 
   if (!project) {
@@ -312,7 +303,7 @@ const Workspace: React.FC = observer(() => {
           />
         ) : (
           filteredTasks.map((task) => {
-            const status = getTaskStatus(task);
+            const status = taskStatus(task.annotation_count, task.has_final);
             const isSelected = task.id === selectedTaskId;
             return (
               <div
@@ -383,7 +374,7 @@ const Workspace: React.FC = observer(() => {
                         display: 'inline-block',
                       }}
                     />
-                    {status.text}
+                    {status.label}
                   </span>
                 </div>
                 <div
@@ -451,9 +442,7 @@ const Workspace: React.FC = observer(() => {
             />
           )}
           <span style={{ fontWeight: 600 }}>{project.name}</span>
-          <Tag color={project.type === 'NER' ? 'magenta' : 'blue'}>
-            {project.type}
-          </Tag>
+          <Tag color={projectTypeColor(project.type)}>{project.type}</Tag>
           {presenceUsers.length > 0 && (
             <Tooltip
               title={presenceUsers
@@ -529,7 +518,7 @@ const Workspace: React.FC = observer(() => {
             <Card style={{ margin: 16 }}>
               <Empty description="Select a task from the list" />
             </Card>
-          ) : project.type === 'TRANSLATION' ? (
+          ) : project.type === ProjectTypes.TRANSLATION ? (
             <TranslationEditor
               task={{
                 id: selectedTask.id,
