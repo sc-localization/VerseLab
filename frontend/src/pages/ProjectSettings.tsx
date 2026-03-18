@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import {
   Typography,
@@ -30,14 +30,14 @@ import {
 import { observer } from 'mobx-react-lite';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { authStore } from '../store/authStore';
-import { useProjectRole } from '../contexts/ProjectContext';
+import { projectRoleStore } from '../store/projectRoleStore';
+import { projectSettingsStore } from '../store/projectSettingsStore';
 import api from '../api/client';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import type {
   ProjectConfig,
   ProjectMember,
   RoleProject,
-  UserListItem,
   Project,
 } from '../types/api';
 
@@ -53,16 +53,11 @@ const ProjectSettings: React.FC = observer(() => {
   const navigate = useNavigate();
   const { message, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
-  const { isManager: isProjectManager } = useProjectRole();
-  const canManage = isProjectManager || authStore.isAdmin;
+  const canManage = projectRoleStore.canManageProject;
   const queryClient = useQueryClient();
-  const [uploading, setUploading] = useState(false);
   const [replaceOnImport, setReplaceOnImport] = useState(false);
 
-  // Members state
-  const [members, setMembers] = useState<ProjectMember[]>([]);
-  const [allUsers, setAllUsers] = useState<UserListItem[]>([]);
-  const [membersLoading, setMembersLoading] = useState(false);
+  // Members modal state
   const [openAddMember, setOpenAddMember] = useState(false);
   const [addForm] = Form.useForm();
 
@@ -70,20 +65,10 @@ const ProjectSettings: React.FC = observer(() => {
   const [newLabel, setNewLabel] = useState('');
   const [autoApproveThreshold, setAutoApproveThreshold] = useState<number>(0);
 
-  // Import preview state
-  const [importPreview, setImportPreview] = useState<{
-    total_tasks: number;
-    with_entities: number;
-    entities_count: number;
-    sample: {
-      text: string;
-      id?: string;
-      key?: string;
-      entities_count?: number;
-    }[];
-    filename: string;
-  } | null>(null);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  // Reset store on unmount
+  useEffect(() => {
+    return () => projectSettingsStore.reset();
+  }, []);
 
   // Fetch project
   const { data: project, refetch: refetchProject } = useQuery<Project>({
@@ -94,25 +79,8 @@ const ProjectSettings: React.FC = observer(() => {
   });
 
   const handleFilePreview = async (file: File) => {
-    const formData = new FormData();
-    formData.append('file', file);
     try {
-      const res = await api.post<{
-        total_tasks: number;
-        with_entities: number;
-        entities_count: number;
-        sample: {
-          text: string;
-          id?: string;
-          key?: string;
-          entities_count?: number;
-        }[];
-        filename: string;
-      }>(`/projects/${String(projectId)}/import-preview`, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setImportPreview(res.data);
-      setPendingFile(file);
+      await projectSettingsStore.importPreviewFile(String(projectId), file);
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
@@ -122,71 +90,24 @@ const ProjectSettings: React.FC = observer(() => {
   };
 
   const handleConfirmImport = async () => {
-    if (!pendingFile) return;
-    const formData = new FormData();
-    formData.append('file', pendingFile);
-    setUploading(true);
     try {
-      const url = replaceOnImport
-        ? `/projects/${String(projectId)}/import?replace=true`
-        : `/projects/${String(projectId)}/import`;
-      const response = await api.post<{ count: number }>(url, formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const count = response.data.count;
+      const count = await projectSettingsStore.confirmImport(
+        String(projectId),
+        replaceOnImport
+      );
       message.success(`Import successful! ${String(count)} tasks imported.`);
-      setImportPreview(null);
-      setPendingFile(null);
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
       message.error(detail ?? 'Import failed');
-    } finally {
-      setUploading(false);
     }
   };
 
   const handleExport = async (format: 'json' | 'ini') => {
     try {
-      const response = await api.get(
-        `/projects/${String(projectId)}/export?format=${format}`,
-        { responseType: 'blob' }
-      );
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute(
-        'download',
-        format === 'json' ? 'export.json' : 'export.ini'
-      );
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await projectSettingsStore.exportData(String(projectId), format);
     } catch {
       message.error('Export failed');
-    }
-  };
-
-  const fetchMembers = async () => {
-    setMembersLoading(true);
-    try {
-      const res = await api.get<ProjectMember[]>(
-        `/projects/${String(projectId)}/members`
-      );
-      setMembers(res.data);
-    } catch {
-      message.error('Failed to load members');
-    } finally {
-      setMembersLoading(false);
-    }
-  };
-
-  const fetchUsers = async () => {
-    try {
-      const res = await api.get<UserListItem[]>('/users');
-      setAllUsers(res.data);
-    } catch {
-      /* only admins */
     }
   };
 
@@ -195,10 +116,13 @@ const ProjectSettings: React.FC = observer(() => {
     role: RoleProject;
   }) => {
     try {
-      await api.post(`/projects/${String(projectId)}/members`, values);
+      await projectSettingsStore.addMember(
+        String(projectId),
+        values.user_id,
+        values.role
+      );
       setOpenAddMember(false);
       addForm.resetFields();
-      void fetchMembers();
     } catch {
       message.error('Failed to add member');
     }
@@ -206,10 +130,7 @@ const ProjectSettings: React.FC = observer(() => {
 
   const handleRemoveMember = async (userId: number) => {
     try {
-      await api.delete(
-        `/projects/${String(projectId)}/members/${String(userId)}`
-      );
-      void fetchMembers();
+      await projectSettingsStore.removeMember(String(projectId), userId);
     } catch {
       message.error('Failed to remove member');
     }
@@ -217,11 +138,7 @@ const ProjectSettings: React.FC = observer(() => {
 
   const handleChangeRole = async (userId: number, role: RoleProject) => {
     try {
-      await api.patch(
-        `/projects/${String(projectId)}/members/${String(userId)}`,
-        { role }
-      );
-      void fetchMembers();
+      await projectSettingsStore.changeRole(String(projectId), userId, role);
     } catch {
       message.error('Failed to update role');
     }
@@ -291,9 +208,7 @@ const ProjectSettings: React.FC = observer(() => {
     void updateProjectConfig({ ...project?.config, labels: current });
   };
 
-  const availableUsers = allUsers.filter(
-    (u) => !members.some((m) => m.user_id === u.id)
-  );
+  const { importPreview, uploading } = projectSettingsStore;
 
   const tabItems = [
     // --- General ---
@@ -531,7 +446,7 @@ const ProjectSettings: React.FC = observer(() => {
                   >
                     Upload INI files for Translation or JSON for NER.
                   </Typography.Text>
-                  {isProjectManager && !authStore.isAdmin && (
+                  {projectRoleStore.isManager && !authStore.isAdmin && (
                     <Typography.Text
                       type="warning"
                       style={{
@@ -575,10 +490,7 @@ const ProjectSettings: React.FC = observer(() => {
                   <Modal
                     title="Import Preview"
                     open={!!importPreview}
-                    onCancel={() => {
-                      setImportPreview(null);
-                      setPendingFile(null);
-                    }}
+                    onCancel={() => projectSettingsStore.clearImportPreview()}
                     onOk={() => void handleConfirmImport()}
                     okText={`Import ${String(importPreview?.total_tasks ?? 0)} tasks`}
                     confirmLoading={uploading}
@@ -724,7 +636,7 @@ const ProjectSettings: React.FC = observer(() => {
                     type="primary"
                     icon={<PlusOutlined />}
                     onClick={() => {
-                      void fetchUsers();
+                      void projectSettingsStore.fetchUsers();
                       setOpenAddMember(true);
                     }}
                   >
@@ -732,9 +644,9 @@ const ProjectSettings: React.FC = observer(() => {
                   </Button>
                 </div>
                 <Table
-                  dataSource={members}
+                  dataSource={projectSettingsStore.members}
                   rowKey="user_id"
-                  loading={membersLoading}
+                  loading={projectSettingsStore.membersLoading}
                   pagination={false}
                   columns={[
                     {
@@ -821,7 +733,7 @@ const ProjectSettings: React.FC = observer(() => {
                       rules={[{ required: true }]}
                     >
                       <Select placeholder="Select user">
-                        {availableUsers.map((u) => (
+                        {projectSettingsStore.availableUsers.map((u) => (
                           <Select.Option key={u.id} value={u.id}>
                             {u.full_name ?? u.email} ({u.email})
                           </Select.Option>
@@ -887,7 +799,8 @@ const ProjectSettings: React.FC = observer(() => {
       <Tabs
         items={tabItems}
         onChange={(key) => {
-          if (key === 'members') void fetchMembers();
+          if (key === 'members')
+            void projectSettingsStore.fetchMembers(String(projectId));
         }}
       />
     </div>

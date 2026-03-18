@@ -1,10 +1,4 @@
-import React, {
-  useState,
-  useCallback,
-  useRef,
-  useEffect,
-  useMemo,
-} from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Typography, Tag, Button, Space, Tooltip, Input } from 'antd';
 import {
@@ -27,15 +21,12 @@ import type {
 import { isNERTaskData } from '../../types/api';
 import { tokens } from '../../styles/design-tokens';
 import { LABEL_COLORS } from '../../types/domain';
+import { nerEditorStore } from '../../store/nerEditorStore';
 
 interface Props {
   task: Task;
   config: ProjectConfig;
   onSubmit: (result: NERAnnotationResult) => void;
-}
-
-interface HistoryState {
-  entities: NEREntity[];
 }
 
 const DEFAULT_LABELS = [
@@ -58,18 +49,6 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
     [config.labels]
   );
 
-  const [selectedLabel, setSelectedLabel] = useState(labels[0]);
-  const [entities, setEntities] = useState<NEREntity[]>([]);
-  const [labelSearch, setLabelSearch] = useState('');
-
-  // Undo/Redo
-  const [history, setHistory] = useState<HistoryState[]>([{ entities: [] }]);
-  const [historyIndex, setHistoryIndex] = useState(0);
-
-  // Drag selection state
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState<number | null>(null);
-  const [dragEnd, setDragEnd] = useState<number | null>(null);
   const textContainerRef = useRef<HTMLDivElement>(null);
 
   const text = isNERTaskData(task.data) ? task.data.text : '';
@@ -84,42 +63,6 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
     return [];
   }, [task.data]);
 
-  // Reset on task change
-  useEffect(() => {
-    const initial = preEntities.length > 0 ? [...preEntities] : [];
-    setEntities(initial);
-    setHistory([{ entities: initial }]);
-    setHistoryIndex(0);
-  }, [task.id, preEntities]);
-
-  const pushHistory = useCallback(
-    (newEntities: NEREntity[]) => {
-      setHistory((prev) => {
-        const sliced = prev.slice(0, historyIndex + 1);
-        return [...sliced, { entities: newEntities }];
-      });
-      setHistoryIndex((prev) => prev + 1);
-      setEntities(newEntities);
-    },
-    [historyIndex]
-  );
-
-  const undo = useCallback(() => {
-    if (historyIndex > 0) {
-      const newIdx = historyIndex - 1;
-      setHistoryIndex(newIdx);
-      setEntities(history[newIdx].entities);
-    }
-  }, [history, historyIndex]);
-
-  const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const newIdx = historyIndex + 1;
-      setHistoryIndex(newIdx);
-      setEntities(history[newIdx].entities);
-    }
-  }, [history, historyIndex]);
-
   // Compute char offsets for tokens
   const tokenOffsets = useMemo(() => {
     const offsets: { start: number; end: number }[] = [];
@@ -131,143 +74,33 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
     return offsets;
   }, [tokensArr]);
 
-  // Mouse drag selection
+  // Reset on task change
+  useEffect(() => {
+    nerEditorStore.initForTask(preEntities, labels);
+  }, [task.id, preEntities, labels]);
+
   const handleMouseDown = (tokenIdx: number) => {
     if (!tokensArr[tokenIdx].trim()) return;
-    setIsDragging(true);
-    setDragStart(tokenIdx);
-    setDragEnd(tokenIdx);
+    nerEditorStore.startDrag(tokenIdx);
   };
 
   const handleMouseEnter = (tokenIdx: number) => {
-    if (isDragging && tokensArr[tokenIdx].trim()) {
-      setDragEnd(tokenIdx);
+    if (nerEditorStore.isDragging && tokensArr[tokenIdx].trim()) {
+      nerEditorStore.updateDrag(tokenIdx);
     }
   };
 
   const handleMouseUp = () => {
-    if (!isDragging || dragStart === null || dragEnd === null) {
-      setIsDragging(false);
-      return;
-    }
-    setIsDragging(false);
-
-    const start = Math.min(dragStart, dragEnd);
-    const end = Math.max(dragStart, dragEnd);
-
-    // Check if single click on existing entity -> remove it
-    if (start === end) {
-      const charStart = tokenOffsets[start].start;
-      const charEnd = tokenOffsets[start].end;
-      const existing = entities.findIndex(
-        (e) => e.start <= charStart && e.end >= charEnd
-      );
-      if (existing >= 0) {
-        pushHistory(entities.filter((_, i) => i !== existing));
-        setDragStart(null);
-        setDragEnd(null);
-        return;
-      }
-    }
-
-    // Build entity spanning all selected tokens (including whitespace between)
-    const charStart = tokenOffsets[start].start;
-    const charEnd = tokenOffsets[end].end;
-    const selectedText = text.slice(charStart, charEnd).trim();
-
-    if (!selectedText) {
-      setDragStart(null);
-      setDragEnd(null);
-      return;
-    }
-
-    // Adjust for leading/trailing whitespace
-    const trimmedStart =
-      charStart +
-      (text.slice(charStart, charEnd).length -
-        text.slice(charStart, charEnd).trimStart().length);
-    const trimmedEnd =
-      charEnd -
-      (text.slice(charStart, charEnd).length -
-        text.slice(charStart, charEnd).trimEnd().length);
-
-    // Remove overlapping entities
-    const filtered = entities.filter(
-      (e) => e.end <= trimmedStart || e.start >= trimmedEnd
-    );
-
-    pushHistory([
-      ...filtered,
-      {
-        start: trimmedStart,
-        end: trimmedEnd,
-        label: selectedLabel,
-        text: selectedText,
-      },
-    ]);
-
-    setDragStart(null);
-    setDragEnd(null);
+    nerEditorStore.endDrag(text, tokenOffsets);
   };
 
-  const handleAcceptAll = () => {
-    if (preEntities.length > 0) {
-      pushHistory([...preEntities]);
-    }
-  };
-
-  const handleEntityClick = (entity: NEREntity) => {
-    pushHistory(
-      entities.filter(
-        (e) => !(e.start === entity.start && e.end === entity.end)
+  const filteredLabels = nerEditorStore.labelSearch
+    ? labels.filter((l) =>
+        l.toLowerCase().includes(nerEditorStore.labelSearch.toLowerCase())
       )
-    );
-  };
-
-  const handleEntityLabelChange = (entity: NEREntity, newLabel: string) => {
-    pushHistory(
-      entities.map((e) =>
-        e.start === entity.start && e.end === entity.end
-          ? { ...e, label: newLabel }
-          : e
-      )
-    );
-  };
-
-  // Keyboard shortcuts
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement) return;
-      if (e.ctrlKey && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        undo();
-        return;
-      }
-      if (e.ctrlKey && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
-        e.preventDefault();
-        redo();
-        return;
-      }
-      const num = parseInt(e.key);
-      if (num >= 1 && num <= labels.length) {
-        setSelectedLabel(labels[num - 1]);
-      }
-    },
-    [labels, undo, redo]
-  );
-
-  const filteredLabels = labelSearch
-    ? labels.filter((l) => l.toLowerCase().includes(labelSearch.toLowerCase()))
     : labels;
 
-  // Determine drag highlight range
-  const dragRange =
-    isDragging && dragStart !== null && dragEnd !== null
-      ? {
-          start: Math.min(dragStart, dragEnd),
-          end: Math.max(dragStart, dragEnd),
-        }
-      : null;
+  const { dragRange, entities } = nerEditorStore;
 
   /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
   return (
@@ -275,7 +108,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
       role="application"
       style={{ display: 'flex', height: '100%' }}
       tabIndex={0}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(e) => nerEditorStore.handleKeyboardShortcut(e, labels)}
     >
       {/* Labels sidebar */}
       <div
@@ -299,8 +132,8 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
               size="small"
               prefix={<SearchOutlined />}
               placeholder="Filter..."
-              value={labelSearch}
-              onChange={(e) => setLabelSearch(e.target.value)}
+              value={nerEditorStore.labelSearch}
+              onChange={(e) => nerEditorStore.setLabelSearch(e.target.value)}
               allowClear
               style={{ marginBottom: 8 }}
             />
@@ -315,16 +148,19 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
                 <Tag
                   key={label}
                   color={
-                    selectedLabel === label
+                    nerEditorStore.selectedLabel === label
                       ? LABEL_COLORS[label] || tokens.colors.primary
                       : undefined
                   }
-                  onClick={() => setSelectedLabel(label)}
+                  onClick={() => nerEditorStore.setSelectedLabel(label)}
                   style={{
                     cursor: 'pointer',
                     padding: '3px 8px',
                     fontSize: 12,
-                    border: selectedLabel === label ? 'none' : undefined,
+                    border:
+                      nerEditorStore.selectedLabel === label
+                        ? 'none'
+                        : undefined,
                     margin: 0,
                   }}
                 >
@@ -373,9 +209,9 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
                   cursor: 'pointer',
                 }}
                 onClick={() => {
-                  const idx = labels.indexOf(e.label);
-                  const nextLabel = labels[(idx + 1) % labels.length];
-                  handleEntityLabelChange(e, nextLabel);
+                  const i = labels.indexOf(e.label);
+                  const nextLabel = labels[(i + 1) % labels.length];
+                  nerEditorStore.changeEntityLabel(e, nextLabel);
                 }}
               >
                 {e.label}
@@ -388,7 +224,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
                 size="small"
                 danger
                 icon={<DeleteOutlined style={{ fontSize: 10 }} />}
-                onClick={() => handleEntityClick(e)}
+                onClick={() => nerEditorStore.removeEntity(e)}
                 style={{ width: 20, height: 20, minWidth: 20 }}
               />
             </div>
@@ -409,7 +245,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
             <Button
               size="small"
               icon={<CheckOutlined />}
-              onClick={handleAcceptAll}
+              onClick={() => nerEditorStore.acceptAllPre(preEntities)}
             >
               Accept All ({preEntities.length})
             </Button>
@@ -419,16 +255,16 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
               <Button
                 size="small"
                 icon={<UndoOutlined />}
-                onClick={undo}
-                disabled={historyIndex <= 0}
+                onClick={() => nerEditorStore.undo()}
+                disabled={!nerEditorStore.canUndo}
               />
             </Tooltip>
             <Tooltip title="Redo (Ctrl+Y)">
               <Button
                 size="small"
                 icon={<RedoOutlined />}
-                onClick={redo}
-                disabled={historyIndex >= history.length - 1}
+                onClick={() => nerEditorStore.redo()}
+                disabled={!nerEditorStore.canRedo}
               />
             </Tooltip>
           </Space>
@@ -464,7 +300,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
         }}
         onMouseUp={handleMouseUp}
         onMouseLeave={() => {
-          if (isDragging) handleMouseUp();
+          if (nerEditorStore.isDragging) handleMouseUp();
         }}
       >
         {tokensArr.map((token, i) => {

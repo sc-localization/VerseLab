@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useParams } from 'react-router';
 import {
@@ -45,22 +45,14 @@ import {
   type TaskListItem,
   type TaskListResponse,
 } from '../types/api';
-import {
-  ProjectTypes,
-  projectTypeColor,
-  taskStatus,
-  type TaskStatusFilter,
-} from '../types/domain';
+import { ProjectTypes, projectTypeColor, taskStatus } from '../types/domain';
+import { workspaceStore } from '../store/workspaceStore';
 
 const Workspace: React.FC = observer(() => {
   const { projectId } = useParams();
   const { token: themeToken } = theme.useToken();
   const queryClient = useQueryClient();
 
-  const [selectedTaskId, setSelectedTaskId] = useState<number | null>(null);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<TaskStatusFilter>('');
   const [taskListOpen, setTaskListOpen] = useState(true);
   const [contextOpen, setContextOpen] = useState(true);
   const pageSize = 50;
@@ -78,6 +70,11 @@ const Workspace: React.FC = observer(() => {
     return () => window.removeEventListener('resize', handler);
   }, []);
 
+  // Reset store on unmount
+  useEffect(() => {
+    return () => workspaceStore.reset();
+  }, []);
+
   // Fetch project
   const { data: project } = useQuery<Project>({
     queryKey: ['project', projectId],
@@ -91,90 +88,35 @@ const Workspace: React.FC = observer(() => {
   // Fetch tasks
   const { data: tasksData, isLoading: tasksLoading } =
     useQuery<TaskListResponse>({
-      queryKey: ['workspace-tasks', projectId, page],
+      queryKey: ['workspace-tasks', projectId, workspaceStore.page],
       queryFn: () =>
         api
           .get<TaskListResponse>(
-            `/tasks/projects/${String(projectId)}/tasks?page=${String(page)}&page_size=${String(pageSize)}`
+            `/tasks/projects/${String(projectId)}/tasks?page=${String(workspaceStore.page)}&page_size=${String(pageSize)}`
           )
           .then((r) => r.data),
       enabled: !!projectId,
     });
 
-  const tasks = useMemo(() => tasksData?.items ?? [], [tasksData?.items]);
-  const totalTasks = tasksData?.total ?? 0;
-
-  // Filter tasks client-side for search and status
-  const filteredTasks = useMemo(() => {
-    let result = tasks;
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter((t) => {
-        const text = getTaskText(t.data);
-        return text.toLowerCase().includes(q) || String(t.id).includes(q);
-      });
+  // Bridge React Query data to store
+  useEffect(() => {
+    if (tasksData) {
+      workspaceStore.setTasks(tasksData.items, tasksData.total);
     }
-    if (statusFilter === 'pending')
-      result = result.filter((t) => t.annotation_count === 0);
-    else if (statusFilter === 'in_progress')
-      result = result.filter((t) => t.annotation_count > 0 && !t.has_final);
-    else if (statusFilter === 'final')
-      result = result.filter((t) => t.has_final);
-    return result;
-  }, [tasks, search, statusFilter]);
+  }, [tasksData]);
 
   // Auto-select first task
   useEffect(() => {
-    if (filteredTasks.length > 0 && !selectedTaskId) {
-      setSelectedTaskId(filteredTasks[0].id);
-    }
-  }, [filteredTasks, selectedTaskId]);
+    workspaceStore.autoSelectFirst();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- MobX observer handles reactivity
+  }, [workspaceStore.filteredTasks.length, workspaceStore.selectedTaskId]);
 
   // Send presence when editing a task
   useEffect(() => {
-    if (selectedTaskId) sendEditing(selectedTaskId);
-  }, [selectedTaskId, sendEditing]);
-
-  const selectedTask = useMemo(
-    () => tasks.find((t) => t.id === selectedTaskId) ?? null,
-    [tasks, selectedTaskId]
-  );
-
-  // Stats
-  const completedCount = tasks.filter((t) => t.has_final).length;
-  const progressPercent =
-    totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
-
-  const handleSubmit = async (
-    result: NERAnnotationResult | TranslationAnnotationResult
-  ) => {
-    if (!selectedTask) return;
-    await api.post(`/tasks/${String(selectedTask.id)}/annotations`, { result });
-    await api
-      .post(`/annotations/${String(selectedTask.id)}/submit`)
-      .catch(() => undefined);
-    sendSubmitted(selectedTask.id);
-    void queryClient.invalidateQueries({
-      queryKey: ['workspace-tasks', projectId],
-    });
-    // Move to next task
-    const idx = filteredTasks.findIndex((t) => t.id === selectedTaskId);
-    if (idx >= 0 && idx < filteredTasks.length - 1) {
-      setSelectedTaskId(filteredTasks[idx + 1].id);
-    }
-  };
-
-  const handlePrev = () => {
-    const idx = filteredTasks.findIndex((t) => t.id === selectedTaskId);
-    if (idx > 0) setSelectedTaskId(filteredTasks[idx - 1].id);
-  };
-
-  const handleNext = () => {
-    const idx = filteredTasks.findIndex((t) => t.id === selectedTaskId);
-    if (idx >= 0 && idx < filteredTasks.length - 1) {
-      setSelectedTaskId(filteredTasks[idx + 1].id);
-    }
-  };
+    if (workspaceStore.selectedTaskId)
+      sendEditing(workspaceStore.selectedTaskId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- MobX observer handles reactivity
+  }, [workspaceStore.selectedTaskId, sendEditing]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -186,15 +128,26 @@ const Workspace: React.FC = observer(() => {
         return;
       if (e.key === 'ArrowUp' || (e.key === 'k' && !e.ctrlKey)) {
         e.preventDefault();
-        handlePrev();
+        workspaceStore.selectPrev();
       } else if (e.key === 'ArrowDown' || (e.key === 'j' && !e.ctrlKey)) {
         e.preventDefault();
-        handleNext();
+        workspaceStore.selectNext();
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   });
+
+  const handleSubmit = async (
+    result: NERAnnotationResult | TranslationAnnotationResult
+  ) => {
+    await workspaceStore.submitAnnotation(
+      result,
+      queryClient,
+      String(projectId),
+      sendSubmitted
+    );
+  };
 
   const getTaskPreview = (t: TaskListItem) => {
     return getTaskText(t.data) || JSON.stringify(t.data).slice(0, 80);
@@ -203,6 +156,9 @@ const Workspace: React.FC = observer(() => {
   if (!project) {
     return <div style={{ padding: 64, textAlign: 'center' }}>Loading...</div>;
   }
+
+  const { filteredTasks, selectedTask, completedCount, progressPercent } =
+    workspaceStore;
 
   // --- Task List Panel ---
   const taskListPanel = (
@@ -234,7 +190,7 @@ const Workspace: React.FC = observer(() => {
           }}
         >
           <span style={{ fontSize: 13, fontWeight: 600 }}>
-            {completedCount} / {totalTasks}
+            {completedCount} / {workspaceStore.totalTasks}
           </span>
           <span style={{ fontSize: 13, color: themeToken.colorTextSecondary }}>
             {progressPercent}%
@@ -266,15 +222,15 @@ const Workspace: React.FC = observer(() => {
           size="small"
           placeholder="Search..."
           prefix={<SearchOutlined />}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={workspaceStore.search}
+          onChange={(e) => workspaceStore.setSearch(e.target.value)}
           allowClear
           style={{ flex: 1 }}
         />
         <Select
           size="small"
-          value={statusFilter}
-          onChange={setStatusFilter}
+          value={workspaceStore.statusFilter}
+          onChange={(v) => workspaceStore.setStatusFilter(v)}
           style={{ width: 110 }}
           options={[
             { value: '', label: 'All' },
@@ -304,20 +260,20 @@ const Workspace: React.FC = observer(() => {
         ) : (
           filteredTasks.map((task) => {
             const status = taskStatus(task.annotation_count, task.has_final);
-            const isSelected = task.id === selectedTaskId;
+            const isSelected = task.id === workspaceStore.selectedTaskId;
             return (
               <div
                 key={task.id}
                 role="option"
-                aria-selected={task.id === selectedTaskId}
+                aria-selected={task.id === workspaceStore.selectedTaskId}
                 tabIndex={0}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedTaskId(task.id);
+                    workspaceStore.selectTask(task.id);
                   }
                 }}
-                onClick={() => setSelectedTaskId(task.id)}
+                onClick={() => workspaceStore.selectTask(task.id)}
                 style={{
                   padding: '10px 16px',
                   cursor: 'pointer',
@@ -395,7 +351,7 @@ const Workspace: React.FC = observer(() => {
       </div>
 
       {/* Pagination */}
-      {totalTasks > pageSize && (
+      {workspaceStore.totalTasks > pageSize && (
         <div
           style={{
             padding: '8px 12px',
@@ -405,10 +361,10 @@ const Workspace: React.FC = observer(() => {
         >
           <Pagination
             simple
-            current={page}
-            total={totalTasks}
+            current={workspaceStore.page}
+            total={workspaceStore.totalTasks}
             pageSize={pageSize}
-            onChange={setPage}
+            onChange={(p) => workspaceStore.setPage(p)}
             size="small"
           />
         </div>
@@ -476,7 +432,7 @@ const Workspace: React.FC = observer(() => {
               type="text"
               icon={<LeftOutlined />}
               size="small"
-              onClick={handlePrev}
+              onClick={() => workspaceStore.selectPrev()}
             />
           </Tooltip>
           <span style={{ fontSize: 12 }}>
@@ -487,7 +443,7 @@ const Workspace: React.FC = observer(() => {
               type="text"
               icon={<RightOutlined />}
               size="small"
-              onClick={handleNext}
+              onClick={() => workspaceStore.selectNext()}
             />
           </Tooltip>
           {!isNarrow && (
@@ -581,7 +537,6 @@ const Workspace: React.FC = observer(() => {
   }
 
   // --- Desktop layout: 3 columns ---
-  // DEBUG: only task list panel
   return (
     <div style={{ height: 'calc(100vh - 56px)', display: 'flex' }}>
       {taskListOpen && taskListPanel}

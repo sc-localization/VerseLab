@@ -6,6 +6,8 @@ import {
   isSetupStatusResponse,
   isUserProfile,
   type UserProfile,
+  type SetupStatusResponse,
+  type TokenResponse,
 } from '../types/api';
 import { GlobalRoles } from '../types/domain';
 
@@ -23,58 +25,67 @@ class AuthStore {
     }
   }
 
-  private setLoading(v: boolean) {
-    this.isLoading = v;
+  setLoading(value: boolean) {
+    this.isLoading = value;
   }
 
-  private setAuthenticated(token: string, refreshToken?: string) {
-    localStorage.setItem('authToken', token);
-    if (refreshToken) {
-      localStorage.setItem('refreshToken', refreshToken);
-    }
+  setIsSetup(value: boolean) {
+    this.isSetup = value;
+  }
+
+  setAuthenticated(value: boolean) {
+    this.isAuthenticated = value;
+  }
+
+  setAuthData(user: UserProfile) {
+    this.user = user;
     this.isAuthenticated = true;
   }
 
-  private setUser(user: UserProfile | null) {
-    this.user = user;
-  }
-
-  private setSetup(v: boolean) {
-    this.isSetup = v;
-  }
-
-  logout() {
+  logout = () => {
     localStorage.removeItem('authToken');
     localStorage.removeItem('refreshToken');
     this.isAuthenticated = false;
     this.user = null;
-  }
+  };
 
-  async checkSetupStatus() {
+  checkSetupStatus = async () => {
     try {
-      const res = await api.get('/auth/setup-status');
-      if (!isSetupStatusResponse(res.data)) return;
-      this.setSetup(res.data.is_setup);
+      const res = await api.get<SetupStatusResponse>('/auth/setup-status');
+      if (isSetupStatusResponse(res.data)) {
+        this.setIsSetup(res.data.is_setup);
+      }
     } catch (e) {
       console.error('Failed to check setup status', e);
     }
+  };
+
+  private handleTokenResponse(data: TokenResponse) {
+    const { access_token, refresh_token } = data;
+    localStorage.setItem('authToken', access_token);
+    if (refresh_token) {
+      localStorage.setItem('refreshToken', refresh_token);
+    }
+    this.setAuthenticated(true);
   }
 
-  async setup(
+  setup = async (
     email: string,
     password: string,
     fullName: string
-  ): Promise<string | null> {
+  ): Promise<string | null> => {
     this.setLoading(true);
     try {
-      const res = await api.post('/auth/setup', {
+      const res = await api.post<TokenResponse>('/auth/setup', {
         email,
         password,
         full_name: fullName,
       });
       if (!isTokenResponse(res.data)) return 'Invalid server response.';
-      this.setAuthenticated(res.data.access_token, res.data.refresh_token);
-      this.setSetup(true);
+
+      this.handleTokenResponse(res.data);
+      this.setIsSetup(true);
+
       await this.fetchProfile();
       return null;
     } catch (e) {
@@ -82,21 +93,22 @@ class AuthStore {
     } finally {
       this.setLoading(false);
     }
-  }
+  };
 
-  async login(email: string, password: string): Promise<string | null> {
+  login = async (email: string, password: string): Promise<string | null> => {
     this.setLoading(true);
     try {
       const params = new URLSearchParams();
       params.append('username', email);
       params.append('password', password);
 
-      const res = await api.post('/auth/login', params, {
+      const res = await api.post<TokenResponse>('/auth/login', params, {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
 
       if (!isTokenResponse(res.data)) return 'Invalid server response.';
-      this.setAuthenticated(res.data.access_token, res.data.refresh_token);
+
+      this.handleTokenResponse(res.data);
       await this.fetchProfile();
       return null;
     } catch (e) {
@@ -104,17 +116,17 @@ class AuthStore {
     } finally {
       this.setLoading(false);
     }
-  }
+  };
 
-  async register(
+  register = async (
     email: string,
     password: string,
     name: string,
     invitationToken: string
-  ): Promise<string | null> {
+  ): Promise<string | null> => {
     this.setLoading(true);
     try {
-      const res = await api.post('/auth/register', {
+      const res = await api.post<TokenResponse>('/auth/register', {
         email,
         password,
         full_name: name,
@@ -122,7 +134,8 @@ class AuthStore {
       });
 
       if (!isTokenResponse(res.data)) return 'Invalid server response.';
-      this.setAuthenticated(res.data.access_token, res.data.refresh_token);
+
+      this.handleTokenResponse(res.data);
       await this.fetchProfile();
       return null;
     } catch (e) {
@@ -130,21 +143,21 @@ class AuthStore {
     } finally {
       this.setLoading(false);
     }
-  }
+  };
 
-  async fetchProfile() {
+  fetchProfile = async () => {
     try {
-      const res = await api.get('/users/me');
-      if (!isUserProfile(res.data)) {
+      const res = await api.get<UserProfile>('/users/me');
+      if (isUserProfile(res.data)) {
+        this.setAuthData(res.data);
+      } else {
         this.logout();
-        return;
       }
-      this.setUser(res.data);
     } catch (e) {
       console.error('Failed to fetch profile', e);
       this.logout();
     }
-  }
+  };
 
   get isAdmin() {
     return this.user?.role === GlobalRoles.ADMIN;

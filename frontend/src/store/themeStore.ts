@@ -10,13 +10,17 @@ class ThemeStore {
     makeAutoObservable(this);
   }
 
-  setMode(mode: ThemeMode) {
+  setMode = (mode: ThemeMode) => {
     this.mode = mode;
     localStorage.setItem('themeMode', mode);
-  }
+  };
 
-  toggle() {
+  toggle = () => {
     this.setMode(this.mode === 'dark' ? 'light' : 'dark');
+  };
+
+  get resolvedMode(): ThemeMode {
+    return this.mode;
   }
 }
 

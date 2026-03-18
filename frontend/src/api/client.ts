@@ -2,7 +2,8 @@ import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import { authStore } from '../store/authStore';
 
 const API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- empty string must fallback to default
+  (import.meta.env.VITE_API_URL as string | undefined) || '/api/v1';
 
 interface RefreshTokenResponse {
   access_token: string;

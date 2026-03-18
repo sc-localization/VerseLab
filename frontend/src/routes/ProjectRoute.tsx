@@ -1,9 +1,10 @@
+import { useEffect } from 'react';
 import { useParams, Outlet, Navigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { observer } from 'mobx-react-lite';
 import { Skeleton } from 'antd';
 import api from '../api/client';
-import { ProjectRoleProvider } from '../contexts/ProjectContext';
+import { projectRoleStore } from '../store/projectRoleStore';
 import type { ProjectRoleInfo } from '../types/api';
 
 const ProjectRoute: React.FC = observer(() => {
@@ -19,6 +20,15 @@ const ProjectRoute: React.FC = observer(() => {
     retry: false,
   });
 
+  useEffect(() => {
+    if (data) {
+      projectRoleStore.setRole(data.role);
+    }
+    return () => {
+      projectRoleStore.clear();
+    };
+  }, [data]);
+
   if (isLoading) {
     return (
       <div style={{ padding: 24 }}>
@@ -31,11 +41,7 @@ const ProjectRoute: React.FC = observer(() => {
     return <Navigate to="/dashboard" replace />;
   }
 
-  return (
-    <ProjectRoleProvider role={data.role}>
-      <Outlet />
-    </ProjectRoleProvider>
-  );
+  return <Outlet />;
 });
 
 export default ProjectRoute;

@@ -39,9 +39,8 @@ import {
 } from '@ant-design/icons';
 import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
-import { useProjectRole } from '../../contexts/ProjectContext';
-import api from '../../api/client';
-import type { Notification, NotificationListResponse } from '../../types/api';
+import { projectRoleStore } from '../../store/projectRoleStore';
+import { notificationStore } from '../../store/notificationStore';
 import { GlobalRoles } from '../../types/domain';
 import CommandPalette from '../CommandPalette';
 
@@ -52,8 +51,6 @@ const AppLayout: React.FC = observer(() => {
   const location = useLocation();
   const { token: themeToken } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
   const user = authStore.user;
 
   // Detect project context (deferred to avoid antd Menu layout thrashing)
@@ -67,34 +64,9 @@ const AppLayout: React.FC = observer(() => {
   }, [currentProjectId]);
 
   useEffect(() => {
-    void fetchNotifications();
-    const interval = setInterval(() => {
-      void fetchNotifications();
-    }, 30000);
-    return () => clearInterval(interval);
+    notificationStore.startPolling();
+    return () => notificationStore.stopPolling();
   }, []);
-
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get<NotificationListResponse>(
-        '/notifications?page_size=10'
-      );
-      setNotifications(res.data.items);
-      setUnreadCount(res.data.unread_count);
-    } catch {
-      // silent
-    }
-  };
-
-  const markAllRead = async () => {
-    try {
-      await api.patch('/notifications/read-all');
-      setUnreadCount(0);
-      setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    } catch {
-      // silent
-    }
-  };
 
   const handleLogout = () => {
     authStore.logout();
@@ -103,8 +75,7 @@ const AppLayout: React.FC = observer(() => {
 
   const isDark = themeStore.mode === 'dark';
 
-  const { isManager: isProjectManager } = useProjectRole();
-  const canManageProject = isProjectManager || authStore.isAdmin;
+  const canManageProject = projectRoleStore.canManageProject;
 
   const menuItems = [
     {
@@ -223,19 +194,19 @@ const AppLayout: React.FC = observer(() => {
         }}
       >
         <Typography.Text strong>Notifications</Typography.Text>
-        {unreadCount > 0 && (
+        {notificationStore.unreadCount > 0 && (
           <Button
             type="link"
             size="small"
             onClick={() => {
-              void markAllRead();
+              void notificationStore.markAllRead();
             }}
           >
             Mark all read
           </Button>
         )}
       </div>
-      {notifications.length === 0 ? (
+      {notificationStore.notifications.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
           description="No notifications"
@@ -243,7 +214,7 @@ const AppLayout: React.FC = observer(() => {
         />
       ) : (
         <List
-          dataSource={notifications}
+          dataSource={notificationStore.notifications}
           renderItem={(item) => (
             <List.Item
               style={{
@@ -382,7 +353,11 @@ const AppLayout: React.FC = observer(() => {
               trigger="click"
               placement="bottomRight"
             >
-              <Badge count={unreadCount} size="small" offset={[-2, 2]}>
+              <Badge
+                count={notificationStore.unreadCount}
+                size="small"
+                offset={[-2, 2]}
+              >
                 <Button type="text" icon={<BellOutlined />} shape="circle" />
               </Badge>
             </Popover>

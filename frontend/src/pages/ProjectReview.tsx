@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'react-router';
 import {
   Typography,
@@ -20,7 +20,6 @@ import { useQuery } from '@tanstack/react-query';
 import api from '../api/client';
 import type {
   AnnotationListItem,
-  AnnotationListResponse,
   NEREntity,
   NERAnnotationResult,
   TranslationAnnotationResult,
@@ -35,19 +34,13 @@ import {
   AnnotationStatuses,
   ProjectTypes,
 } from '../types/domain';
+import { reviewStore } from '../store/reviewStore';
 
 const ProjectReview: React.FC = observer(() => {
   const { projectId } = useParams();
   const { message } = App.useApp();
   const { token: themeToken } = theme.useToken();
 
-  const [annotations, setAnnotations] = useState<AnnotationListItem[]>([]);
-  const [annotationsTotal, setAnnotationsTotal] = useState(0);
-  const [annotationsLoading, setAnnotationsLoading] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<AnnotationStatus | ''>(
-    AnnotationStatuses.SUBMITTED
-  );
-  const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectNote, setRejectNote] = useState('');
   const [rejectingId, setRejectingId] = useState<number | null>(null);
@@ -59,25 +52,20 @@ const ProjectReview: React.FC = observer(() => {
     enabled: !!projectId,
   });
 
-  const fetchAnnotations = useCallback(async () => {
-    setAnnotationsLoading(true);
-    try {
-      const params = statusFilter ? `?status=${statusFilter}` : '';
-      const res = await api.get<AnnotationListResponse>(
-        `/projects/${String(projectId)}/annotations${params}`
-      );
-      setAnnotations(res.data.items);
-      setAnnotationsTotal(res.data.total);
-    } catch {
-      message.error('Failed to load annotations');
-    } finally {
-      setAnnotationsLoading(false);
-    }
-  }, [projectId, statusFilter, message]);
-
+  // Reset store on unmount
   useEffect(() => {
-    void fetchAnnotations();
-  }, [fetchAnnotations]);
+    return () => reviewStore.reset();
+  }, []);
+
+  // Fetch annotations when filter or projectId changes
+  useEffect(() => {
+    if (projectId) {
+      void reviewStore.fetchAnnotations(projectId).catch(() => {
+        message.error('Failed to load annotations');
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- MobX observer handles reactivity for reviewStore.statusFilter
+  }, [projectId, reviewStore.statusFilter, message]);
 
   const handleReview = async (
     annotationId: number,
@@ -85,25 +73,25 @@ const ProjectReview: React.FC = observer(() => {
     reviewNote?: string
   ) => {
     try {
-      await api.post(`/annotations/${String(annotationId)}/review`, {
+      await reviewStore.reviewAnnotation(
+        annotationId,
         status,
-        review_note: reviewNote ?? null,
-      });
-      void fetchAnnotations();
-      setSelectedRowKeys((prev) => prev.filter((k) => k !== annotationId));
+        String(projectId),
+        reviewNote
+      );
     } catch {
       message.error('Failed to review annotation');
     }
   };
 
   const handleBatchReview = async (status: 'APPROVED' | 'REJECTED') => {
-    for (const id of selectedRowKeys) {
-      await handleReview(id as number, status);
+    const count = reviewStore.selectedRowKeys.length;
+    try {
+      await reviewStore.batchReview(status, String(projectId));
+      message.success(`${String(count)} annotations ${status.toLowerCase()}`);
+    } catch {
+      message.error('Failed to review annotations');
     }
-    setSelectedRowKeys([]);
-    message.success(
-      `${String(selectedRowKeys.length)} annotations ${status.toLowerCase()}`
-    );
   };
 
   const handleRejectWithNote = async () => {
@@ -175,8 +163,8 @@ const ProjectReview: React.FC = observer(() => {
         >
           <Space>
             <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
+              value={reviewStore.statusFilter}
+              onChange={(v) => reviewStore.setStatusFilter(v)}
               style={{ width: 160 }}
             >
               <Select.Option value="">All</Select.Option>
@@ -186,13 +174,14 @@ const ProjectReview: React.FC = observer(() => {
               <Select.Option value="REJECTED">Rejected</Select.Option>
             </Select>
             <Typography.Text type="secondary">
-              {annotationsTotal} annotation{annotationsTotal !== 1 ? 's' : ''}
+              {reviewStore.annotationsTotal} annotation
+              {reviewStore.annotationsTotal !== 1 ? 's' : ''}
             </Typography.Text>
           </Space>
-          {selectedRowKeys.length > 0 && (
+          {reviewStore.selectedRowKeys.length > 0 && (
             <Space>
               <Typography.Text strong>
-                {selectedRowKeys.length} selected
+                {reviewStore.selectedRowKeys.length} selected
               </Typography.Text>
               <Button
                 type="primary"
@@ -213,14 +202,14 @@ const ProjectReview: React.FC = observer(() => {
           )}
         </div>
         <Table
-          dataSource={annotations}
+          dataSource={reviewStore.annotations}
           rowKey="id"
-          loading={annotationsLoading}
+          loading={reviewStore.isLoading}
           pagination={false}
           size="small"
           rowSelection={{
-            selectedRowKeys,
-            onChange: setSelectedRowKeys,
+            selectedRowKeys: reviewStore.selectedRowKeys,
+            onChange: (keys) => reviewStore.setSelectedRowKeys(keys),
             getCheckboxProps: (record: AnnotationListItem) => ({
               disabled: record.status !== AnnotationStatuses.SUBMITTED,
             }),
