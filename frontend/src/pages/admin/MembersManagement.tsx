@@ -9,7 +9,7 @@ import {
   Modal,
   Form,
   Select,
-  message,
+  App,
   Space,
   Input,
   Switch,
@@ -38,6 +38,7 @@ const ROLE_COLOR: Record<GlobalRole, string> = {
 };
 
 const MembersManagement: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] =
@@ -69,9 +70,10 @@ const MembersManagement: React.FC = observer(() => {
       setModalOpen(false);
       setSelectedUser(null);
       form.resetFields();
-      message.success('User added to project');
+      notification.success({ message: 'User added to project' });
     },
-    onError: () => message.error('Failed to add user to project'),
+    onError: () =>
+      notification.error({ message: 'Failed to add user to project' }),
   });
 
   const removeFromProject = useMutation({
@@ -81,9 +83,10 @@ const MembersManagement: React.FC = observer(() => {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
-      message.success('User removed from project');
+      notification.success({ message: 'User removed from project' });
     },
-    onError: () => message.error('Failed to remove user from project'),
+    onError: () =>
+      notification.error({ message: 'Failed to remove user from project' }),
   });
 
   const updateRole = useMutation({
@@ -100,9 +103,9 @@ const MembersManagement: React.FC = observer(() => {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
-      message.success('Role updated');
+      notification.success({ message: 'Role updated' });
     },
-    onError: () => message.error('Failed to update role'),
+    onError: () => notification.error({ message: 'Failed to update role' }),
   });
 
   const toggleActive = useMutation({
@@ -110,9 +113,10 @@ const MembersManagement: React.FC = observer(() => {
       api.patch(`/users/${String(userId)}/toggle-active`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
-      message.success('User status updated');
+      notification.success({ message: 'User status updated' });
     },
-    onError: () => message.error('Failed to update user status'),
+    onError: () =>
+      notification.error({ message: 'Failed to update user status' }),
   });
 
   const changeGlobalRole = useMutation({
@@ -120,9 +124,10 @@ const MembersManagement: React.FC = observer(() => {
       api.patch(`/users/${String(vars.userId)}/role`, { role: vars.role }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
-      message.success('Global role updated');
+      notification.success({ message: 'Global role updated' });
     },
-    onError: () => message.error('Failed to update global role'),
+    onError: () =>
+      notification.error({ message: 'Failed to update global role' }),
   });
 
   const openAddToProject = (user: UserListItemWithProjects) => {
@@ -180,10 +185,11 @@ const MembersManagement: React.FC = observer(() => {
                   })
                 }
                 style={{ width: 120 }}
-              >
-                <Select.Option value="MANAGER">Manager</Select.Option>
-                <Select.Option value="EDITOR">Editor</Select.Option>
-              </Select>
+                options={[
+                  { value: 'MANAGER', label: 'Manager' },
+                  { value: 'EDITOR', label: 'Editor' },
+                ]}
+              />
             ),
           },
           {
@@ -258,16 +264,21 @@ const MembersManagement: React.FC = observer(() => {
                     })
                   }
                   style={{ width: 130 }}
-                >
-                  <Select.Option value="ADMIN">
-                    <Tag color="blue" style={{ margin: 0 }}>
-                      ADMIN
-                    </Tag>
-                  </Select.Option>
-                  <Select.Option value="USER">
-                    <Tag style={{ margin: 0 }}>USER</Tag>
-                  </Select.Option>
-                </Select>
+                  options={[
+                    {
+                      value: 'ADMIN',
+                      label: (
+                        <Tag color="blue" style={{ margin: 0 }}>
+                          ADMIN
+                        </Tag>
+                      ),
+                    },
+                    {
+                      value: 'USER',
+                      label: <Tag style={{ margin: 0 }}>USER</Tag>,
+                    },
+                  ]}
+                />
               ),
           },
           {
@@ -355,13 +366,14 @@ const MembersManagement: React.FC = observer(() => {
             label="Project"
             rules={[{ required: true, message: 'Select a project' }]}
           >
-            <Select placeholder="Select project">
-              {projects.map((p) => (
-                <Select.Option key={p.id} value={p.id}>
-                  {p.name} ({p.type})
-                </Select.Option>
-              ))}
-            </Select>
+            <Select
+              placeholder="Select project"
+              options={projects.map((p) => ({
+                key: p.id,
+                value: p.id,
+                label: `${p.name} (${p.type})`,
+              }))}
+            />
           </Form.Item>
           <Form.Item
             name="role"
@@ -369,10 +381,12 @@ const MembersManagement: React.FC = observer(() => {
             rules={[{ required: true }]}
             initialValue="EDITOR"
           >
-            <Select>
-              <Select.Option value="MANAGER">Manager</Select.Option>
-              <Select.Option value="EDITOR">Editor</Select.Option>
-            </Select>
+            <Select
+              options={[
+                { value: 'MANAGER', label: 'Manager' },
+                { value: 'EDITOR', label: 'Editor' },
+              ]}
+            />
           </Form.Item>
         </Form>
       </Modal>

@@ -13,6 +13,14 @@ import {
 } from '../types/api';
 import { GlobalRoles } from '../types/domain';
 
+export type AuthActionResult =
+  | { status: 'success'; message?: string }
+  | { status: 'error'; message: string };
+
+export type VerifyInvitationResult =
+  | { status: 'success'; email: string }
+  | { status: 'error'; message: string };
+
 class AuthStore {
   isAuthenticated = !!localStorage.getItem('authToken');
   user: UserProfile | null = null;
@@ -75,7 +83,7 @@ class AuthStore {
     email: string,
     password: string,
     fullName: string
-  ): Promise<string | null> => {
+  ): Promise<AuthActionResult> => {
     this.setLoading(true);
     try {
       const res = await api.post<TokenResponse>('/auth/setup', {
@@ -83,21 +91,26 @@ class AuthStore {
         password,
         full_name: fullName,
       });
-      if (!isTokenResponse(res.data)) return 'Invalid server response.';
+      if (!isTokenResponse(res.data)) {
+        return { status: 'error', message: 'Invalid server response.' };
+      }
 
       this.handleTokenResponse(res.data);
       this.setIsSetup(true);
 
       await this.fetchProfile();
-      return null;
+      return { status: 'success' };
     } catch (e) {
-      return toUserError(e);
+      return { status: 'error', message: toUserError(e) };
     } finally {
       this.setLoading(false);
     }
   };
 
-  login = async (email: string, password: string): Promise<string | null> => {
+  login = async (
+    email: string,
+    password: string
+  ): Promise<AuthActionResult> => {
     this.setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -108,31 +121,36 @@ class AuthStore {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       });
 
-      if (!isTokenResponse(res.data)) return 'Invalid server response.';
+      if (!isTokenResponse(res.data)) {
+        return { status: 'error', message: 'Invalid server response.' };
+      }
 
       this.handleTokenResponse(res.data);
       await this.fetchProfile();
-      return null;
+      return { status: 'success' };
     } catch (e) {
-      return toUserError(e);
+      return { status: 'error', message: toUserError(e) };
     } finally {
       this.setLoading(false);
     }
   };
 
-  verifyInvitation = async (
-    token: string
-  ): Promise<{ email: string } | string> => {
+  verifyInvitation = async (token: string): Promise<VerifyInvitationResult> => {
     try {
       const res = await api.get<InvitationVerifyResponse>(
         `/auth/verify-invitation?token=${token}`
       );
-      if (isInvitationVerifyResponse(res.data)) {
-        return { email: res.data.email };
+
+      if (!isInvitationVerifyResponse(res.data)) {
+        throw new Error('Invalid invitation response.');
       }
-      return 'Invalid invitation response.';
+
+      if (isInvitationVerifyResponse(res.data)) {
+        return { status: 'success', email: res.data.email };
+      }
+      return { status: 'error', message: 'Invalid invitation response.' };
     } catch (e) {
-      return toUserError(e);
+      return { status: 'error', message: toUserError(e) };
     }
   };
 
@@ -141,7 +159,7 @@ class AuthStore {
     password: string,
     name: string,
     invitationToken: string
-  ): Promise<string | null> => {
+  ): Promise<AuthActionResult> => {
     this.setLoading(true);
     try {
       const res = await api.post<TokenResponse>('/auth/register', {
@@ -151,13 +169,15 @@ class AuthStore {
         invitation_token: invitationToken,
       });
 
-      if (!isTokenResponse(res.data)) return 'Invalid server response.';
+      if (!isTokenResponse(res.data)) {
+        return { status: 'error', message: 'Invalid server response.' };
+      }
 
       this.handleTokenResponse(res.data);
       await this.fetchProfile();
-      return null;
+      return { status: 'success' };
     } catch (e) {
-      return toUserError(e);
+      return { status: 'error', message: toUserError(e) };
     } finally {
       this.setLoading(false);
     }

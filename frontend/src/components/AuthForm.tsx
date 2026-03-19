@@ -1,15 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate, useSearchParams } from 'react-router';
 import { authStore } from '../store/authStore';
-import { Form, Input, Button, Typography, Alert, Spin } from 'antd';
+import { Form, Input, Button, Typography, Spin, App } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { tokens } from '../styles/design-tokens';
 import type { AuthFormMode } from '../types/domain';
 
 const AuthForm: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('token');
+  const hasVerified = useRef<string | null>(null);
 
   const [mode, setMode] = useState<'login' | 'register'>(
     inviteToken ? 'register' : 'login'
@@ -26,7 +28,6 @@ const AuthForm: React.FC = observer(() => {
           ? 'login'
           : 'register';
 
-  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const loading = authStore.isLoading;
   const [form] = Form.useForm();
@@ -37,11 +38,20 @@ const AuthForm: React.FC = observer(() => {
 
   useEffect(() => {
     const verifyToken = async () => {
-      if (inviteToken && mode === 'register' && !invitedEmail) {
+      if (
+        inviteToken &&
+        mode === 'register' &&
+        !invitedEmail &&
+        hasVerified.current !== inviteToken
+      ) {
+        hasVerified.current = inviteToken;
         setIsValidatingToken(true);
         const result = await authStore.verifyInvitation(inviteToken);
-        if (typeof result === 'string') {
-          setError(`Invalid or expired invitation: ${result}`);
+        if (result.status === 'error') {
+          notification[result.status]({
+            message: 'Invalid or expired invitation',
+            description: result.message,
+          });
           setMode('login');
         } else {
           setInvitedEmail(result.email);
@@ -51,36 +61,56 @@ const AuthForm: React.FC = observer(() => {
       }
     };
     void verifyToken();
-  }, [inviteToken, mode, invitedEmail, form]);
+  }, [inviteToken, mode, invitedEmail, form, notification]);
 
   const handleSubmit = async (values: Record<string, string>) => {
-    setError(null);
-
     if (formMode === 'setup') {
-      const err = await authStore.setup(
+      const result = await authStore.setup(
         values.email,
         values.password,
         values.fullName
       );
-      if (err) setError(err);
-      else void navigate('/dashboard');
+      if (result.status === 'error') {
+        notification[result.status]({
+          message: 'Setup failed',
+          description: result.message,
+        });
+      } else {
+        void navigate('/dashboard');
+      }
     } else if (formMode === 'login') {
-      const err = await authStore.login(values.email, values.password);
-      if (err) setError(err);
-      else void navigate('/dashboard');
+      const result = await authStore.login(values.email, values.password);
+      if (result.status === 'error') {
+        notification[result.status]({
+          message: 'Login failed',
+          description: result.message,
+        });
+      } else {
+        void navigate('/dashboard');
+      }
     } else {
       if (!inviteToken) {
-        setError('No invitation token. You need an invite link to register.');
+        notification.error({
+          message: 'Invitation Required',
+          description:
+            'No invitation token. You need an invite link to register.',
+        });
         return;
       }
-      const err = await authStore.register(
+      const result = await authStore.register(
         values.email,
         values.password,
         values.fullName,
         inviteToken
       );
-      if (err) setError(err);
-      else void navigate('/dashboard');
+      if (result.status === 'error') {
+        notification[result.status]({
+          message: 'Registration failed',
+          description: result.message,
+        });
+      } else {
+        void navigate('/dashboard');
+      }
     }
   };
 
@@ -103,7 +133,7 @@ const AuthForm: React.FC = observer(() => {
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 64 }}>
         <Spin
           size="large"
-          tip={isValidatingToken ? 'Validating invitation...' : ''}
+          description={isValidatingToken ? 'Validating invitation...' : ''}
         />
       </div>
     );
@@ -140,15 +170,6 @@ const AuthForm: React.FC = observer(() => {
       </div>
 
       <div style={{ padding: '32px' }}>
-        {error && (
-          <Alert
-            message={error}
-            type="error"
-            showIcon
-            style={{ marginBottom: 16 }}
-          />
-        )}
-
         <Form
           form={form}
           onFinish={(values: Record<string, string>) => {
@@ -253,7 +274,6 @@ const AuthForm: React.FC = observer(() => {
                     } else {
                       setMode(formMode === 'login' ? 'register' : 'login');
                     }
-                    setError(null);
                   }}
                 >
                   {formMode === 'login' ? 'register' : 'Sign in'}
@@ -263,12 +283,11 @@ const AuthForm: React.FC = observer(() => {
           )}
 
           {formMode === 'register' && !inviteToken && (
-            <Alert
-              message="Registration requires an invitation link from your admin."
-              type="info"
-              showIcon
-              style={{ marginTop: 16 }}
-            />
+            <div style={{ marginTop: 16, textAlign: 'center' }}>
+              <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                Registration requires an invitation link from your admin.
+              </Typography.Text>
+            </div>
           )}
         </Form>
       </div>

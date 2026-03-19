@@ -21,7 +21,7 @@ import type { GlossaryTerm } from '../types/api';
 
 const ProjectGlossary: React.FC = observer(() => {
   const { projectId } = useParams();
-  const { message } = App.useApp();
+  const { notification } = App.useApp();
   const queryClient = useQueryClient();
 
   const [glossaryForm] = Form.useForm();
@@ -70,7 +70,7 @@ const ProjectGlossary: React.FC = observer(() => {
       glossaryForm.resetFields();
       void queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
     } catch {
-      message.error('Failed to save glossary term');
+      notification.error({ message: 'Failed to save glossary term' });
     }
   };
 
@@ -81,7 +81,7 @@ const ProjectGlossary: React.FC = observer(() => {
       );
       void queryClient.invalidateQueries({ queryKey: ['glossary', projectId] });
     } catch {
-      message.error('Failed to delete term');
+      notification.error({ message: 'Failed to delete term' });
     }
   };
 

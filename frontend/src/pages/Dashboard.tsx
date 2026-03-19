@@ -208,7 +208,7 @@ const Dashboard: React.FC = observer(() => {
                       </span>
                     }
                     value={stat.value}
-                    valueStyle={{ color: 'white', fontWeight: 700 }}
+                    styles={{ content: { color: 'white', fontWeight: 700 } }}
                   />
                 </Card>
               </motion.div>
@@ -450,12 +450,15 @@ const Dashboard: React.FC = observer(() => {
             <Input />
           </Form.Item>
           <Form.Item name="type" label="Type" rules={[{ required: true }]}>
-            <Select>
-              <Select.Option value="TRANSLATION">Translation</Select.Option>
-              <Select.Option value="NER">
-                Named Entity Recognition (NER)
-              </Select.Option>
-            </Select>
+            <Select
+              options={[
+                { value: 'TRANSLATION', label: 'Translation' },
+                {
+                  value: 'NER',
+                  label: 'Named Entity Recognition (NER)',
+                },
+              ]}
+            />
           </Form.Item>
           <Form.Item
             noStyle
@@ -471,13 +474,7 @@ const Dashboard: React.FC = observer(() => {
                     label="Source Language"
                     initialValue="en"
                   >
-                    <Select showSearch>
-                      {LANGUAGE_OPTIONS.map((l) => (
-                        <Select.Option key={l.value} value={l.value}>
-                          {l.label}
-                        </Select.Option>
-                      ))}
-                    </Select>
+                    <Select showSearch options={LANGUAGE_OPTIONS} />
                   </Form.Item>
                   <Form.Item
                     name="target_languages"
@@ -493,13 +490,8 @@ const Dashboard: React.FC = observer(() => {
                       mode="multiple"
                       showSearch
                       placeholder="Select target languages"
-                    >
-                      {LANGUAGE_OPTIONS.map((l) => (
-                        <Select.Option key={l.value} value={l.value}>
-                          {l.label}
-                        </Select.Option>
-                      ))}
-                    </Select>
+                      options={LANGUAGE_OPTIONS}
+                    />
                   </Form.Item>
                 </>
               )

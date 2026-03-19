@@ -65,7 +65,7 @@ const App: React.FC = observer(function App() {
           },
         }}
       >
-        <AntApp>
+        <AntApp notification={{ placement: 'topRight' }}>
           <ErrorBoundary>
             <RouterProvider router={router} />
           </ErrorBoundary>

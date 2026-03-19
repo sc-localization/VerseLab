@@ -526,8 +526,7 @@ const Workspace: React.FC = observer(() => {
           placement="left"
           open={taskListOpen}
           onClose={() => setTaskListOpen(false)}
-          width={320}
-          styles={{ body: { padding: 0 } }}
+          styles={{ body: { padding: 0 }, wrapper: { width: 320 } }}
         >
           {taskListPanel}
         </Drawer>

@@ -51,7 +51,7 @@ import {
 const ProjectSettings: React.FC = observer(() => {
   const { projectId } = useParams();
   const navigate = useNavigate();
-  const { message, modal } = App.useApp();
+  const { notification, modal } = App.useApp();
   const { token: themeToken } = theme.useToken();
   const canManage = projectRoleStore.canManageProject;
   const queryClient = useQueryClient();
@@ -84,7 +84,7 @@ const ProjectSettings: React.FC = observer(() => {
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
-      message.error(detail ?? 'Failed to preview file');
+      notification.error({ message: detail ?? 'Failed to preview file' });
     }
     return false;
   };
@@ -95,11 +95,13 @@ const ProjectSettings: React.FC = observer(() => {
         String(projectId),
         replaceOnImport
       );
-      message.success(`Import successful! ${String(count)} tasks imported.`);
+      notification.success({
+        message: `Import successful! ${String(count)} tasks imported.`,
+      });
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
-      message.error(detail ?? 'Import failed');
+      notification.error({ message: detail ?? 'Import failed' });
     }
   };
 
@@ -107,7 +109,7 @@ const ProjectSettings: React.FC = observer(() => {
     try {
       await projectSettingsStore.exportData(String(projectId), format);
     } catch {
-      message.error('Export failed');
+      notification.error({ message: 'Export failed' });
     }
   };
 
@@ -124,7 +126,7 @@ const ProjectSettings: React.FC = observer(() => {
       setOpenAddMember(false);
       addForm.resetFields();
     } catch {
-      message.error('Failed to add member');
+      notification.error({ message: 'Failed to add member' });
     }
   };
 
@@ -132,7 +134,7 @@ const ProjectSettings: React.FC = observer(() => {
     try {
       await projectSettingsStore.removeMember(String(projectId), userId);
     } catch {
-      message.error('Failed to remove member');
+      notification.error({ message: 'Failed to remove member' });
     }
   };
 
@@ -140,7 +142,7 @@ const ProjectSettings: React.FC = observer(() => {
     try {
       await projectSettingsStore.changeRole(String(projectId), userId, role);
     } catch {
-      message.error('Failed to update role');
+      notification.error({ message: 'Failed to update role' });
     }
   };
 
@@ -154,10 +156,10 @@ const ProjectSettings: React.FC = observer(() => {
       onOk: async () => {
         try {
           await api.delete(`/projects/${String(projectId)}`);
-          message.success('Project deleted');
+          notification.success({ message: 'Project deleted' });
           void navigate('/');
         } catch {
-          message.error('Failed to delete project');
+          notification.error({ message: 'Failed to delete project' });
         }
       },
     });
@@ -170,7 +172,7 @@ const ProjectSettings: React.FC = observer(() => {
       void refetchProject();
       void queryClient.invalidateQueries({ queryKey: ['project', projectId] });
     } catch {
-      message.error('Failed to update project');
+      notification.error({ message: 'Failed to update project' });
     }
   };
 
@@ -179,7 +181,7 @@ const ProjectSettings: React.FC = observer(() => {
     if (!label) return;
     const current = project?.config.labels ?? [];
     if (current.includes(label)) {
-      message.warning('Label already exists');
+      notification.warning({ message: 'Label already exists' });
       return;
     }
     void updateProjectConfig({
@@ -504,7 +506,7 @@ const ProjectSettings: React.FC = observer(() => {
                           File: {importPreview.filename}
                         </Typography.Text>
                         <Space
-                          direction="vertical"
+                          orientation="vertical"
                           style={{ width: '100%', marginBottom: 16 }}
                         >
                           <Typography.Text>
@@ -671,14 +673,13 @@ const ProjectSettings: React.FC = observer(() => {
                               void handleChangeRole(record.user_id, value)
                             }
                             style={{ width: 120 }}
-                          >
-                            {authStore.isAdmin && (
-                              <Select.Option value="MANAGER">
-                                Manager
-                              </Select.Option>
-                            )}
-                            <Select.Option value="EDITOR">Editor</Select.Option>
-                          </Select>
+                            options={[
+                              ...(authStore.isAdmin
+                                ? [{ value: 'MANAGER', label: 'Manager' }]
+                                : []),
+                              { value: 'EDITOR', label: 'Editor' },
+                            ]}
+                          />
                         );
                       },
                     },
@@ -732,13 +733,16 @@ const ProjectSettings: React.FC = observer(() => {
                       label="User"
                       rules={[{ required: true }]}
                     >
-                      <Select placeholder="Select user">
-                        {projectSettingsStore.availableUsers.map((u) => (
-                          <Select.Option key={u.id} value={u.id}>
-                            {u.full_name ?? u.email} ({u.email})
-                          </Select.Option>
-                        ))}
-                      </Select>
+                      <Select
+                        placeholder="Select user"
+                        options={projectSettingsStore.availableUsers.map(
+                          (u) => ({
+                            key: u.id,
+                            value: u.id,
+                            label: `${u.full_name ?? u.email} (${u.email})`,
+                          })
+                        )}
+                      />
                     </Form.Item>
                     <Form.Item
                       name="role"
@@ -746,12 +750,14 @@ const ProjectSettings: React.FC = observer(() => {
                       rules={[{ required: true }]}
                       initialValue="EDITOR"
                     >
-                      <Select>
-                        {authStore.isAdmin && (
-                          <Select.Option value="MANAGER">Manager</Select.Option>
-                        )}
-                        <Select.Option value="EDITOR">Editor</Select.Option>
-                      </Select>
+                      <Select
+                        options={[
+                          ...(authStore.isAdmin
+                            ? [{ value: 'MANAGER', label: 'Manager' }]
+                            : []),
+                          { value: 'EDITOR', label: 'Editor' },
+                        ]}
+                      />
                     </Form.Item>
                   </Form>
                 </Modal>
@@ -769,7 +775,7 @@ const ProjectSettings: React.FC = observer(() => {
             label: 'Danger Zone',
             children: (
               <Card>
-                <Space direction="vertical">
+                <Space orientation="vertical">
                   <Typography.Text type="danger">
                     Deleting a project removes all tasks, annotations, and
                     members permanently.

@@ -38,7 +38,7 @@ import { reviewStore } from '../store/reviewStore';
 
 const ProjectReview: React.FC = observer(() => {
   const { projectId } = useParams();
-  const { message } = App.useApp();
+  const { notification } = App.useApp();
   const { token: themeToken } = theme.useToken();
 
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
@@ -61,11 +61,11 @@ const ProjectReview: React.FC = observer(() => {
   useEffect(() => {
     if (projectId) {
       void reviewStore.fetchAnnotations(projectId).catch(() => {
-        message.error('Failed to load annotations');
+        notification.error({ message: 'Failed to load annotations' });
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- MobX observer handles reactivity for reviewStore.statusFilter
-  }, [projectId, reviewStore.statusFilter, message]);
+  }, [projectId, reviewStore.statusFilter, notification]);
 
   const handleReview = async (
     annotationId: number,
@@ -80,7 +80,7 @@ const ProjectReview: React.FC = observer(() => {
         reviewNote
       );
     } catch {
-      message.error('Failed to review annotation');
+      notification.error({ message: 'Failed to review annotation' });
     }
   };
 
@@ -88,9 +88,11 @@ const ProjectReview: React.FC = observer(() => {
     const count = reviewStore.selectedRowKeys.length;
     try {
       await reviewStore.batchReview(status, String(projectId));
-      message.success(`${String(count)} annotations ${status.toLowerCase()}`);
+      notification.success({
+        message: `${String(count)} annotations ${status.toLowerCase()}`,
+      });
     } catch {
-      message.error('Failed to review annotations');
+      notification.error({ message: 'Failed to review annotations' });
     }
   };
 
@@ -166,13 +168,14 @@ const ProjectReview: React.FC = observer(() => {
               value={reviewStore.statusFilter}
               onChange={(v) => reviewStore.setStatusFilter(v)}
               style={{ width: 160 }}
-            >
-              <Select.Option value="">All</Select.Option>
-              <Select.Option value="DRAFT">Draft</Select.Option>
-              <Select.Option value="SUBMITTED">Submitted</Select.Option>
-              <Select.Option value="APPROVED">Approved</Select.Option>
-              <Select.Option value="REJECTED">Rejected</Select.Option>
-            </Select>
+              options={[
+                { value: '', label: 'All' },
+                { value: 'DRAFT', label: 'Draft' },
+                { value: 'SUBMITTED', label: 'Submitted' },
+                { value: 'APPROVED', label: 'Approved' },
+                { value: 'REJECTED', label: 'Rejected' },
+              ]}
+            />
             <Typography.Text type="secondary">
               {reviewStore.annotationsTotal} annotation
               {reviewStore.annotationsTotal !== 1 ? 's' : ''}

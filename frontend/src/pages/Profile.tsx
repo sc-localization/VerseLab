@@ -6,14 +6,15 @@ import {
   Form,
   Input,
   Button,
-  message,
   Divider,
   Alert,
+  App,
 } from 'antd';
 import { authStore } from '../store/authStore';
 import api from '../api/client';
 
 const Profile: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const user = authStore.user;
   const [savingName, setSavingName] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
@@ -25,9 +26,9 @@ const Profile: React.FC = observer(() => {
     try {
       await api.patch('/users/me', { full_name: values.full_name });
       await authStore.fetchProfile();
-      message.success('Name updated');
+      notification.success({ message: 'Name updated' });
     } catch {
-      message.error('Failed to update name');
+      notification.error({ message: 'Failed to update name' });
     } finally {
       setSavingName(false);
     }
@@ -38,17 +39,17 @@ const Profile: React.FC = observer(() => {
     confirm: string;
   }) => {
     if (values.password !== values.confirm) {
-      message.error('Passwords do not match');
+      notification.error({ message: 'Passwords do not match' });
       return;
     }
     setSavingPassword(true);
     try {
       await api.patch('/users/me', { password: values.password });
       passwordForm.resetFields();
+      notification.success({ message: 'Password changed successfully' });
       setPasswordChanged(true);
-      setTimeout(() => setPasswordChanged(false), 5000);
     } catch {
-      message.error('Failed to change password');
+      notification.error({ message: 'Failed to change password' });
     } finally {
       setSavingPassword(false);
     }
@@ -87,10 +88,9 @@ const Profile: React.FC = observer(() => {
         {passwordChanged && (
           <Alert
             type="success"
-            message="Password changed successfully"
+            title="Password changed successfully"
             showIcon
-            closable
-            onClose={() => setPasswordChanged(false)}
+            closable={{ afterClose: () => setPasswordChanged(false) }}
             style={{ marginBottom: 16 }}
           />
         )}

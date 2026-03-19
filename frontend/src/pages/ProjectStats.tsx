@@ -144,7 +144,7 @@ const ProjectStats: React.FC = observer(() => {
                   title={kpi.title}
                   value={kpi.value}
                   prefix={<span style={{ color: kpi.color }}>{kpi.icon}</span>}
-                  valueStyle={{ fontWeight: 700 }}
+                  styles={{ content: { fontWeight: 700 } }}
                 />
               </Card>
             </motion.div>

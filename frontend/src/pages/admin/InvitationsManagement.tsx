@@ -7,7 +7,7 @@ import {
   Modal,
   Form,
   Input,
-  message,
+  App,
   Tooltip,
   Popconfirm,
   Table,
@@ -28,6 +28,7 @@ import type { Invitation } from '../../types/api';
 type StatusFilter = 'pending' | 'expired';
 
 const InvitationsManagement: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
@@ -48,18 +49,20 @@ const InvitationsManagement: React.FC = observer(() => {
       void queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setModalOpen(false);
       form.resetFields();
-      message.success('Invitation created');
+      notification.success({ message: 'Invitation created' });
     },
-    onError: () => message.error('Failed to create invitation'),
+    onError: () =>
+      notification.error({ message: 'Failed to create invitation' }),
   });
 
   const deleteInvitation = useMutation({
     mutationFn: (id: number) => api.delete(`/invitations/${String(id)}`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['invitations'] });
-      message.success('Invitation deleted');
+      notification.success({ message: 'Invitation deleted' });
     },
-    onError: () => message.error('Failed to delete invitation'),
+    onError: () =>
+      notification.error({ message: 'Failed to delete invitation' }),
   });
 
   const regenerateInvitation = useMutation({
@@ -68,9 +71,10 @@ const InvitationsManagement: React.FC = observer(() => {
     onSuccess: () => {
       setStatusFilter('pending');
       void queryClient.invalidateQueries({ queryKey: ['invitations'] });
-      message.success('Invitation regenerated');
+      notification.success({ message: 'Invitation regenerated' });
     },
-    onError: () => message.error('Failed to regenerate invitation'),
+    onError: () =>
+      notification.error({ message: 'Failed to regenerate invitation' }),
   });
 
   const copyLink = (inv: Invitation) => {
@@ -78,7 +82,7 @@ const InvitationsManagement: React.FC = observer(() => {
     void navigator.clipboard.writeText(url);
     setCopiedId(inv.id);
     setTimeout(() => setCopiedId(null), 2000);
-    message.success('Invite link copied!');
+    notification.success({ message: 'Invite link copied!' });
   };
 
   if (isLoading) return <Skeleton active />;

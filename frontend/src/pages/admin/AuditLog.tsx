@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Typography, Tag, Table, Select, Space } from 'antd';
+import { Typography, Tag, Table, Select, Space, App } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { AuditLogItem, AuditLogListResponse } from '../../types/api';
@@ -23,6 +23,7 @@ const ACTION_OPTIONS = [
 const RESOURCE_TYPE_OPTIONS = ['user', 'project', 'invitation'];
 
 const AuditLog: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const [page, setPage] = useState(1);
   const [actionFilter, setActionFilter] = useState<string | undefined>();
   const [resourceTypeFilter, setResourceTypeFilter] = useState<
@@ -30,19 +31,30 @@ const AuditLog: React.FC = observer(() => {
   >();
   const pageSize = 50;
 
-  const { data, isLoading } = useQuery<AuditLogListResponse>({
+  const { data, isLoading, isError, error } = useQuery<AuditLogListResponse>({
     queryKey: ['audit-log', page, actionFilter, resourceTypeFilter],
-    queryFn: () => {
+    queryFn: async () => {
       const params = new URLSearchParams();
       params.set('page', String(page));
       params.set('page_size', String(pageSize));
       if (actionFilter) params.set('action', actionFilter);
       if (resourceTypeFilter) params.set('resource_type', resourceTypeFilter);
-      return api
-        .get<AuditLogListResponse>(`/audit-log?${params.toString()}`)
-        .then((r) => r.data);
+      const r = await api.get<AuditLogListResponse>(
+        `/audit-log?${params.toString()}`
+      );
+      return r.data;
     },
   });
+
+  useEffect(() => {
+    if (isError) {
+      notification.error({
+        message: 'Failed to load audit log',
+        description:
+          error instanceof Error ? error.message : 'Unknown error occurred',
+      });
+    }
+  }, [isError, error, notification]);
 
   return (
     <div style={{ padding: 24 }}>
@@ -60,13 +72,8 @@ const AuditLog: React.FC = observer(() => {
             setActionFilter(v);
             setPage(1);
           }}
-        >
-          {ACTION_OPTIONS.map((a) => (
-            <Select.Option key={a} value={a}>
-              {a}
-            </Select.Option>
-          ))}
-        </Select>
+          options={ACTION_OPTIONS.map((a) => ({ value: a, label: a }))}
+        />
         <Select
           placeholder="Filter by resource"
           allowClear
@@ -76,13 +83,8 @@ const AuditLog: React.FC = observer(() => {
             setResourceTypeFilter(v);
             setPage(1);
           }}
-        >
-          {RESOURCE_TYPE_OPTIONS.map((r) => (
-            <Select.Option key={r} value={r}>
-              {r}
-            </Select.Option>
-          ))}
-        </Select>
+          options={RESOURCE_TYPE_OPTIONS.map((r) => ({ value: r, label: r }))}
+        />
       </Space>
 
       <Table<AuditLogItem>
