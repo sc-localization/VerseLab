@@ -213,7 +213,7 @@ const CommandPalette: React.FC = observer(() => {
       width={560}
       styles={{
         body: { padding: 0 },
-        content: { borderRadius: 12, overflow: 'hidden' },
+        container: { borderRadius: 12, overflow: 'hidden' },
       }}
       style={{ top: '15%' }}
     >
