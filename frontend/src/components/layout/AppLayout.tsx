@@ -40,7 +40,7 @@ import {
 import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
 import { projectRoleStore } from '../../store/projectRoleStore';
-import { notificationStore } from '../../store/notificationStore';
+import { inboxStore } from '../../store/inboxStore';
 import { GlobalRoles } from '../../types/domain';
 import CommandPalette from '../CommandPalette';
 
@@ -64,8 +64,8 @@ const AppLayout: React.FC = observer(() => {
   }, [currentProjectId]);
 
   useEffect(() => {
-    notificationStore.startPolling();
-    return () => notificationStore.stopPolling();
+    inboxStore.startPolling();
+    return () => inboxStore.stopPolling();
   }, []);
 
   const handleLogout = () => {
@@ -182,7 +182,7 @@ const AppLayout: React.FC = observer(() => {
       breadcrumbItems.push({ title: <span>Settings</span> });
   }
 
-  const notificationContent = (
+  const inboxContent = (
     <div style={{ width: 320 }}>
       <div
         style={{
@@ -193,20 +193,20 @@ const AppLayout: React.FC = observer(() => {
           borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
         }}
       >
-        <Typography.Text strong>Notifications</Typography.Text>
-        {notificationStore.unreadCount > 0 && (
+        <Typography.Text strong>Inbox</Typography.Text>
+        {inboxStore.unreadCount > 0 && (
           <Button
             type="link"
             size="small"
             onClick={() => {
-              void notificationStore.markAllRead();
+              void inboxStore.markAllRead();
             }}
           >
             Mark all read
           </Button>
         )}
       </div>
-      {notificationStore.notifications.length === 0 ? (
+      {inboxStore.notifications.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
           description="No notifications"
@@ -214,7 +214,7 @@ const AppLayout: React.FC = observer(() => {
         />
       ) : (
         <List
-          dataSource={notificationStore.notifications}
+          dataSource={inboxStore.notifications}
           renderItem={(item) => (
             <List.Item
               style={{
@@ -349,12 +349,12 @@ const AppLayout: React.FC = observer(() => {
             </Tooltip>
 
             <Popover
-              content={notificationContent}
+              content={inboxContent}
               trigger="click"
               placement="bottomRight"
             >
               <Badge
-                count={notificationStore.unreadCount}
+                count={inboxStore.unreadCount}
                 size="small"
                 offset={[-2, 2]}
               >

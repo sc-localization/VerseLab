@@ -2,7 +2,7 @@ import { makeAutoObservable } from 'mobx';
 import api from '../api/client';
 import type { Notification, NotificationListResponse } from '../types/api';
 
-class NotificationStore {
+class InboxStore {
   notifications: Notification[] = [];
   unreadCount = 0;
   private intervalId: ReturnType<typeof setInterval> | null = null;
@@ -65,4 +65,4 @@ class NotificationStore {
   };
 }
 
-export const notificationStore = new NotificationStore();
+export const inboxStore = new InboxStore();
