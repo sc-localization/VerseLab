@@ -126,6 +126,11 @@ class VoteResponse(BaseModel):
 
 # --- Invitation schemas ---
 
+class InvitationVerify(BaseModel):
+    email: EmailStr
+    is_valid: bool
+
+
 class InvitationCreate(BaseModel):
     email: EmailStr
 

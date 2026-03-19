@@ -18,6 +18,7 @@ const App: React.FC = observer(function App() {
   const isDark = themeStore.mode === 'dark';
 
   useEffect(() => {
+    // https://github.com/ant-design/ant-design/discussions/40290
     document.body.style.backgroundColor = isDark
       ? tokens.colors.darkBg
       : tokens.colors.lightBg;

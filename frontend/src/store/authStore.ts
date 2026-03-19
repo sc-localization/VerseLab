@@ -4,10 +4,12 @@ import {
   toUserError,
   isTokenResponse,
   isSetupStatusResponse,
+  isInvitationVerifyResponse,
   isUserProfile,
   type UserProfile,
   type SetupStatusResponse,
   type TokenResponse,
+  type InvitationVerifyResponse,
 } from '../types/api';
 import { GlobalRoles } from '../types/domain';
 
@@ -115,6 +117,22 @@ class AuthStore {
       return toUserError(e);
     } finally {
       this.setLoading(false);
+    }
+  };
+
+  verifyInvitation = async (
+    token: string
+  ): Promise<{ email: string } | string> => {
+    try {
+      const res = await api.get<InvitationVerifyResponse>(
+        `/auth/verify-invitation?token=${token}`
+      );
+      if (isInvitationVerifyResponse(res.data)) {
+        return { email: res.data.email };
+      }
+      return 'Invalid invitation response.';
+    } catch (e) {
+      return toUserError(e);
     }
   };
 

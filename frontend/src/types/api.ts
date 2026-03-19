@@ -108,6 +108,11 @@ export interface Invitation {
   used_by: number | null;
 }
 
+export interface InvitationVerifyResponse {
+  email: string;
+  is_valid: boolean;
+}
+
 // --- Project Member ---
 
 export interface ProjectMember {
@@ -355,6 +360,19 @@ export function isSetupStatusResponse(
     data !== null &&
     'is_setup' in data &&
     typeof (data as SetupStatusResponse).is_setup === 'boolean'
+  );
+}
+
+export function isInvitationVerifyResponse(
+  data: unknown
+): data is InvitationVerifyResponse {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'email' in data &&
+    'is_valid' in data &&
+    typeof (data as InvitationVerifyResponse).email === 'string' &&
+    typeof (data as InvitationVerifyResponse).is_valid === 'boolean'
   );
 }
 

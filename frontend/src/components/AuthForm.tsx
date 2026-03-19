@@ -14,11 +14,13 @@ const AuthForm: React.FC = observer(() => {
   const [mode, setMode] = useState<'login' | 'register'>(
     inviteToken ? 'register' : 'login'
   );
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null);
+  const [isValidatingToken, setIsValidatingToken] = useState(false);
 
   const formMode: AuthFormMode =
     authStore.isSetup === false
       ? 'setup'
-      : inviteToken
+      : inviteToken && mode === 'register'
         ? 'invite'
         : mode === 'login'
           ? 'login'
@@ -27,10 +29,29 @@ const AuthForm: React.FC = observer(() => {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const loading = authStore.isLoading;
+  const [form] = Form.useForm();
 
   useEffect(() => {
     void authStore.checkSetupStatus();
   }, []);
+
+  useEffect(() => {
+    const verifyToken = async () => {
+      if (inviteToken && mode === 'register' && !invitedEmail) {
+        setIsValidatingToken(true);
+        const result = await authStore.verifyInvitation(inviteToken);
+        if (typeof result === 'string') {
+          setError(`Invalid or expired invitation: ${result}`);
+          setMode('login');
+        } else {
+          setInvitedEmail(result.email);
+          form.setFieldsValue({ email: result.email });
+        }
+        setIsValidatingToken(false);
+      }
+    };
+    void verifyToken();
+  }, [inviteToken, mode, invitedEmail, form]);
 
   const handleSubmit = async (values: Record<string, string>) => {
     setError(null);
@@ -77,10 +98,13 @@ const AuthForm: React.FC = observer(() => {
         ? 'Sign in to VerseLab'
         : 'Join via invitation';
 
-  if (authStore.isSetup === null) {
+  if (authStore.isSetup === null || isValidatingToken) {
     return (
       <div style={{ display: 'flex', justifyContent: 'center', marginTop: 64 }}>
-        <Spin size="large" />
+        <Spin
+          size="large"
+          tip={isValidatingToken ? 'Validating invitation...' : ''}
+        />
       </div>
     );
   }
@@ -126,6 +150,7 @@ const AuthForm: React.FC = observer(() => {
         )}
 
         <Form
+          form={form}
           onFinish={(values: Record<string, string>) => {
             void handleSubmit(values);
           }}
@@ -148,7 +173,11 @@ const AuthForm: React.FC = observer(() => {
               { type: 'email', message: 'Enter a valid email' },
             ]}
           >
-            <Input prefix={<MailOutlined />} placeholder="Email" />
+            <Input
+              prefix={<MailOutlined />}
+              placeholder="Email"
+              disabled={!!invitedEmail}
+            />
           </Form.Item>
 
           <Form.Item
@@ -208,7 +237,7 @@ const AuthForm: React.FC = observer(() => {
             </Button>
           </Form.Item>
 
-          {formMode !== 'setup' && formMode !== 'invite' && (
+          {formMode !== 'setup' && (
             <div style={{ textAlign: 'center' }}>
               <Typography.Text>
                 {formMode === 'login'
@@ -216,7 +245,14 @@ const AuthForm: React.FC = observer(() => {
                   : 'Already have an account? '}
                 <Typography.Link
                   onClick={() => {
-                    setMode(formMode === 'login' ? 'register' : 'login');
+                    if (formMode === 'invite') {
+                      setMode('login');
+                      // Clear token-related state when switching away from invite
+                      setInvitedEmail(null);
+                      form.setFieldsValue({ email: '' });
+                    } else {
+                      setMode(formMode === 'login' ? 'register' : 'login');
+                    }
                     setError(null);
                   }}
                 >

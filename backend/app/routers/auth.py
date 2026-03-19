@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -19,6 +19,27 @@ async def setup_status(db: AsyncSession = Depends(database.get_db)):
     result = await db.execute(select(func.count(models.User.id)))
     count = result.scalar()
     return {"is_setup": count > 0}
+
+
+@router.get("/verify-invitation", response_model=schemas.InvitationVerify)
+async def verify_invitation(
+    token: str = Query(...),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Verify if an invitation token is valid and return associated email."""
+    result = await db.execute(
+        select(models.Invitation).where(models.Invitation.token == token)
+    )
+    invitation = result.scalar_one_or_none()
+    
+    if not invitation:
+        raise HTTPException(400, "Invalid invitation token")
+    if invitation.used_by is not None:
+        raise HTTPException(400, "Invitation already used")
+    if invitation.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        raise HTTPException(400, "Invitation expired")
+        
+    return {"email": invitation.email, "is_valid": True}
 
 
 @router.post("/setup", response_model=schemas.TokenPairResponse)
