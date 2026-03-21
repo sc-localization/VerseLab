@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { themeStore } from './store/themeStore';
 import router from './routes';
 import ErrorBoundary from './components/ErrorBoundary';
+import './styles/index.scss';
 
 const queryClient = new QueryClient({
   defaultOptions: {
