@@ -2,7 +2,17 @@ import React, { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate, useSearchParams } from 'react-router';
 import { authStore } from '../store/authStore';
-import { Form, Input, Button, Typography, Spin, App, Card, Result } from 'antd';
+import {
+  Form,
+  Input,
+  Button,
+  Typography,
+  Spin,
+  App,
+  Card,
+  Result,
+  Flex,
+} from 'antd';
 import {
   UserOutlined,
   LockOutlined,
@@ -118,7 +128,7 @@ const AuthForm: React.FC = observer(() => {
 
   if (setupError) {
     return (
-      <div style={{ padding: '64px 32px' }}>
+      <Flex style={{ padding: '64px 32px' }}>
         <Result
           status="error"
           title="App setup failed"
@@ -129,7 +139,7 @@ const AuthForm: React.FC = observer(() => {
             </Button>
           }
         >
-          <div className="desc">
+          <Flex vertical>
             <Paragraph>
               <Text strong style={{ fontSize: 16 }}>
                 Technical details:
@@ -140,28 +150,29 @@ const AuthForm: React.FC = observer(() => {
               <CloseCircleOutlined style={{ color: 'red' }} />{' '}
               {setupError || 'Unknown error'}
             </Paragraph>
-          </div>
+          </Flex>
         </Result>
-      </div>
+      </Flex>
     );
   }
 
   if (authStore.isSetup === null || isValidatingToken) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 64 }}>
+      <Flex justify="center" style={{ marginTop: 64 }}>
         <Spin
           size="large"
           description={isValidatingToken ? 'Validating invitation...' : ''}
         />
-      </div>
+      </Flex>
     );
   }
 
   const cardHeaderTextEl = (
-    <div
+    <Flex
+      vertical
+      align="center"
       style={{
         padding: '40px 32px',
-        textAlign: 'center',
       }}
     >
       <Title level={3} style={{ margin: 0, marginBottom: 4 }}>
@@ -169,7 +180,7 @@ const AuthForm: React.FC = observer(() => {
       </Title>
 
       <Text type="secondary">{subtitle}</Text>
-    </div>
+    </Flex>
   );
 
   return (
@@ -261,7 +272,7 @@ const AuthForm: React.FC = observer(() => {
         </Form.Item>
 
         {formMode !== 'setup' && (
-          <div style={{ textAlign: 'center' }}>
+          <Flex justify="center">
             <Text>
               {formMode === 'login'
                 ? inviteToken && !authStore.tokenError
@@ -288,15 +299,15 @@ const AuthForm: React.FC = observer(() => {
                 </Link>
               )}
             </Text>
-          </div>
+          </Flex>
         )}
 
         {(formMode === 'register' || formMode === 'invite') && !inviteToken && (
-          <div style={{ marginTop: 16, textAlign: 'center' }}>
+          <Flex justify="center" style={{ marginTop: 16 }}>
             <Text type="secondary" style={{ fontSize: 13 }}>
               Registration requires an invitation link from your admin.
             </Text>
-          </div>
+          </Flex>
         )}
       </Form>
     </Card>

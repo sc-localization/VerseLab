@@ -1,4 +1,4 @@
-import type { LanguageCode } from '../types/domain';
+import type { LanguageCode } from '../types';
 
 export const LANGUAGE_OPTIONS: { value: LanguageCode; label: string }[] = [
   { value: 'en', label: 'English' },

@@ -26,7 +26,7 @@ import type {
   ProjectStats as ProjectStatsType,
   AnnotatorStats,
 } from '../types/api';
-import { LABEL_COLORS } from '../types/domain';
+import { LABEL_COLORS } from '../types';
 
 interface TimelineEntry {
   date: string;

@@ -30,7 +30,7 @@ import type {
   RoleProject,
   GlobalRole,
 } from '../../types/api';
-import { GlobalRoles } from '../../types/domain';
+import { GlobalRoles } from '../../types';
 
 const ROLE_COLOR: Record<GlobalRole, string> = {
   ADMIN: 'blue',

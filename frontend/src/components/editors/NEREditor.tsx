@@ -19,7 +19,7 @@ import type {
   ProjectConfig,
 } from '../../types/api';
 import { isNERTaskData } from '../../types/api';
-import { LABEL_COLORS } from '../../types/domain';
+import { LABEL_COLORS } from '../../types';
 import { nerEditorStore } from '../../store/nerEditorStore';
 import { theme } from 'antd';
 

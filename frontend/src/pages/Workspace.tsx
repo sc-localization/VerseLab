@@ -45,7 +45,7 @@ import {
   type TaskListItem,
   type TaskListResponse,
 } from '../types/api';
-import { ProjectTypes, projectTypeColor, taskStatus } from '../types/domain';
+import { ProjectTypes, projectTypeColor, taskStatus } from '../types';
 import { workspaceStore } from '../store/workspaceStore';
 
 const Workspace: React.FC = observer(() => {

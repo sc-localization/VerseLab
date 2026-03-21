@@ -2,7 +2,7 @@ import { makeAutoObservable } from 'mobx';
 import type { QueryClient } from '@tanstack/react-query';
 import api from '../api/client';
 import { getTaskText, type TaskListItem } from '../types/api';
-import type { TaskStatusFilter } from '../types/domain';
+import type { TaskStatusFilter } from '../types';
 
 class WorkspaceStore {
   selectedTaskId: number | null = null;

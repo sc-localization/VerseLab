@@ -5,7 +5,7 @@ import type {
   AnnotationListResponse,
   AnnotationStatus,
 } from '../types/api';
-import { AnnotationStatuses } from '../types/domain';
+import { AnnotationStatuses } from '../types';
 
 class ReviewStore {
   annotations: AnnotationListItem[] = [];

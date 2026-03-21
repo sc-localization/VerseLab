@@ -28,11 +28,7 @@ import type {
   ProjectType,
   VoteValue,
 } from '../../types/api';
-import {
-  LABEL_COLORS,
-  annotationStatusColor,
-  ProjectTypes,
-} from '../../types/domain';
+import { LABEL_COLORS, annotationStatusColor, ProjectTypes } from '../../types';
 
 interface Props {
   taskId: number;

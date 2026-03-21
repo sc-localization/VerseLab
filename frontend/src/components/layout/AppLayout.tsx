@@ -41,7 +41,7 @@ import { authStore } from '../../store/authStore';
 import { themeStore } from '../../store/themeStore';
 import { projectRoleStore } from '../../store/projectRoleStore';
 import { inboxStore } from '../../store/inboxStore';
-import { GlobalRoles } from '../../types/domain';
+import { GlobalRoles } from '../../types';
 import CommandPalette from '../CommandPalette';
 
 const { Header, Sider, Content } = Layout;

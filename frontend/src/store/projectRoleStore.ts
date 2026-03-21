@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
-import type { RoleProject, GlobalRole } from '../types/domain';
-import { isAdmin, isManagerOrAdmin, ProjectRoles } from '../types/domain';
+import type { RoleProject, GlobalRole } from '../types';
+import { isAdmin, isManagerOrAdmin, ProjectRoles } from '../types';
 import { authStore } from './authStore';
 
 class ProjectRoleStore {

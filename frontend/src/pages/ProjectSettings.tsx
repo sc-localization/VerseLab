@@ -46,7 +46,7 @@ import {
   ProjectRoles,
   ProjectTypes,
   projectTypeColor,
-} from '../types/domain';
+} from '../types';
 
 const ProjectSettings: React.FC = observer(() => {
   const { projectId } = useParams();

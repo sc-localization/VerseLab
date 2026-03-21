@@ -36,7 +36,7 @@ import type {
   OverviewStats,
   ProjectStats,
 } from '../types/api';
-import { projectTypeColor, ProjectRoles, ProjectTypes } from '../types/domain';
+import { projectTypeColor, ProjectRoles, ProjectTypes } from '../types';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import { motion } from 'framer-motion';
 import { theme } from 'antd';

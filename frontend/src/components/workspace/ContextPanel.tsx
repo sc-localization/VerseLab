@@ -9,7 +9,7 @@ import {
   isTranslationTaskData,
   getTaskText,
 } from '../../types/api';
-import { ProjectTypes } from '../../types/domain';
+import { ProjectTypes } from '../../types';
 import type { GlobalToken } from 'antd';
 
 interface TranslationMemoryMatch {

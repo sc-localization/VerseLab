@@ -33,7 +33,7 @@ import {
   annotationStatusColor,
   AnnotationStatuses,
   ProjectTypes,
-} from '../types/domain';
+} from '../types';
 import { reviewStore } from '../store/reviewStore';
 
 const ProjectReview: React.FC = observer(() => {

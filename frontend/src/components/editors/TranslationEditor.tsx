@@ -17,7 +17,7 @@ import type {
   TaskAnnotation,
 } from '../../types/api';
 import { isTranslationTaskData } from '../../types/api';
-import { annotationStatusColor } from '../../types/domain';
+import { annotationStatusColor } from '../../types';
 import { observer } from 'mobx-react-lite';
 
 interface Props {

@@ -13,8 +13,8 @@ import type {
   NotificationResourceType,
   AuditAction,
   AuditResourceType,
-} from './domain';
-import { ProjectTypes } from './domain';
+} from '.';
+import { ProjectTypes } from '.';
 
 // Re-export enums for consumers that import from api.ts
 export type {
@@ -396,18 +396,25 @@ export function isProject(data: unknown): data is Project {
 
 export function toUserError(e: unknown): string {
   if (!isAxiosError(e)) {
+    if (e instanceof Error) return e.message;
     return 'Connection error. Check if the server is running.';
   }
 
   const status = e.response?.status;
+  const rawDetail = (e.response?.data as Record<string, unknown> | undefined)
+    ?.detail;
 
   if (!status) return 'Connection error. Check if the server is running.';
 
   if (status >= 500) return 'Server error. Please try again later.';
 
-  if (status === 401 || status === 400) return 'Invalid credentials or data.';
+  if (rawDetail && typeof rawDetail === 'string') return rawDetail;
+
+  if (status === 401) return 'Invalid credentials.';
 
   if (status === 403) return 'Access denied.';
+
+  if (status === 400) return 'Invalid request.';
 
   return 'Something went wrong. Please try again.';
 }

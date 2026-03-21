@@ -1,4 +1,4 @@
-import { makeAutoObservable } from 'mobx';
+import { makeAutoObservable, runInAction } from 'mobx';
 import api from '../api/client';
 import {
   isTokenResponse,
@@ -15,7 +15,7 @@ import {
   GlobalRoles,
   type AuthFormMode,
   type AuthFormToggleMode,
-} from '../types/domain';
+} from '../types';
 
 export interface VerifyInvitationResult {
   email: string;
@@ -95,11 +95,15 @@ class AuthStore {
     try {
       const res = await api.get<SetupStatusResponse>('/auth/setup-status');
 
-      if (isSetupStatusResponse(res.data)) {
-        this.setIsSetup(res.data.is_setup);
-      }
+      runInAction(() => {
+        if (isSetupStatusResponse(res.data)) {
+          this.setIsSetup(res.data.is_setup);
+        }
+      });
     } catch (error) {
-      this.setupError = toUserError(error);
+      runInAction(() => {
+        this.setupError = toUserError(error);
+      });
       console.error('Failed to check setup status', error);
     }
   };
@@ -107,14 +111,18 @@ class AuthStore {
   public fetchProfile = async () => {
     try {
       const res = await api.get<UserProfile>('/users/me');
-      if (isUserProfile(res.data)) {
-        this.setAuthData(res.data);
-      } else {
-        this.logout();
-      }
+      runInAction(() => {
+        if (isUserProfile(res.data)) {
+          this.setAuthData(res.data);
+        } else {
+          this.logout();
+        }
+      });
     } catch (e) {
       console.error('Failed to fetch profile', e);
-      this.logout();
+      runInAction(() => {
+        this.logout();
+      });
     }
   };
 
@@ -130,36 +138,47 @@ class AuthStore {
 
       try {
         const { email } = await this.verifyInvitation(token);
-        this.invitedEmail = email;
+        runInAction(() => {
+          this.invitedEmail = email;
+        });
       } catch (e) {
-        this.tokenError = toUserError(e);
-        this.formModeToggle = 'login';
+        runInAction(() => {
+          this.tokenError = toUserError(e);
+          this.formModeToggle = 'login';
+        });
         throw e;
       } finally {
-        this.isValidatingToken = false;
+        runInAction(() => {
+          this.isValidatingToken = false;
+        });
       }
     }
   };
 
   public login = async (email: string, password: string): Promise<void> => {
     this.setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.append('username', email);
+      params.append('password', password);
 
-    const params = new URLSearchParams();
-    params.append('username', email);
-    params.append('password', password);
+      const res = await api.post<TokenResponse>('/auth/login', params, {
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
 
-    const res = await api.post<TokenResponse>('/auth/login', params, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    });
+      if (!isTokenResponse(res.data)) {
+        throw new Error('Invalid server response.');
+      }
 
-    if (!isTokenResponse(res.data)) {
-      throw new Error('Invalid server response.');
+      runInAction(() => {
+        this.handleTokenResponse(res.data);
+      });
+      await this.fetchProfile();
+    } finally {
+      runInAction(() => {
+        this.setLoading(false);
+      });
     }
-
-    this.handleTokenResponse(res.data);
-    await this.fetchProfile();
-
-    this.setLoading(false);
   };
 
   public register = async (
@@ -169,22 +188,27 @@ class AuthStore {
     invitationToken: string
   ): Promise<void> => {
     this.setLoading(true);
+    try {
+      const res = await api.post<TokenResponse>('/auth/register', {
+        email,
+        password,
+        full_name: name,
+        invitation_token: invitationToken,
+      });
 
-    const res = await api.post<TokenResponse>('/auth/register', {
-      email,
-      password,
-      full_name: name,
-      invitation_token: invitationToken,
-    });
+      if (!isTokenResponse(res.data)) {
+        throw new Error('Invalid server response.');
+      }
 
-    if (!isTokenResponse(res.data)) {
-      throw new Error('Invalid server response.');
+      runInAction(() => {
+        this.handleTokenResponse(res.data);
+      });
+      await this.fetchProfile();
+    } finally {
+      runInAction(() => {
+        this.setLoading(false);
+      });
     }
-
-    this.handleTokenResponse(res.data);
-    await this.fetchProfile();
-
-    this.setLoading(false);
   };
 
   public setup = async (
@@ -193,22 +217,26 @@ class AuthStore {
     fullName: string
   ): Promise<void> => {
     this.setLoading(true);
+    try {
+      const res = await api.post<TokenResponse>('/auth/setup', {
+        email,
+        password,
+        full_name: fullName,
+      });
+      if (!isTokenResponse(res.data)) {
+        throw new Error('Invalid server response.');
+      }
 
-    const res = await api.post<TokenResponse>('/auth/setup', {
-      email,
-      password,
-      full_name: fullName,
-    });
-    if (!isTokenResponse(res.data)) {
-      throw new Error('Invalid server response.');
+      runInAction(() => {
+        this.handleTokenResponse(res.data);
+        this.setIsSetup(true);
+      });
+      await this.fetchProfile();
+    } finally {
+      runInAction(() => {
+        this.setLoading(false);
+      });
     }
-
-    this.handleTokenResponse(res.data);
-    this.setIsSetup(true);
-
-    await this.fetchProfile();
-
-    this.setLoading(false);
   };
 
   public logout = () => {
