@@ -398,10 +398,16 @@ export function toUserError(e: unknown): string {
   if (!isAxiosError(e)) {
     return 'Connection error. Check if the server is running.';
   }
+
   const status = e.response?.status;
+
   if (!status) return 'Connection error. Check if the server is running.';
+
   if (status >= 500) return 'Server error. Please try again later.';
+
   if (status === 401 || status === 400) return 'Invalid credentials or data.';
+
   if (status === 403) return 'Access denied.';
+
   return 'Something went wrong. Please try again.';
 }

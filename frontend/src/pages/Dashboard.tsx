@@ -37,11 +37,12 @@ import type {
   ProjectStats,
 } from '../types/api';
 import { projectTypeColor, ProjectRoles, ProjectTypes } from '../types/domain';
-import { tokens } from '../styles/design-tokens';
 import { LANGUAGE_OPTIONS } from '../constants/languages';
 import { motion } from 'framer-motion';
+import { theme } from 'antd';
 
 const Dashboard: React.FC = observer(() => {
+  const { token: themeToken } = theme.useToken();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
@@ -169,20 +170,24 @@ const Dashboard: React.FC = observer(() => {
                   {
                     title: 'Users',
                     value: overview.total_users,
-                    color: tokens.colors.primary,
+                    color: themeToken.colorPrimary,
                   },
                 ]
               : []),
             {
               title: 'Projects',
               value: projects.length,
-              color: tokens.colors.accent,
+              color: themeToken.colorInfo,
             },
-            { title: 'Tasks', value: totalTasks, color: tokens.colors.success },
+            {
+              title: 'Tasks',
+              value: totalTasks,
+              color: themeToken.colorSuccess,
+            },
             {
               title: 'Pending Review',
               value: totalPending,
-              color: tokens.colors.warning,
+              color: themeToken.colorWarning,
             },
           ].map((stat, i) => (
             <Col xs={12} sm={6} key={stat.title}>
@@ -193,9 +198,9 @@ const Dashboard: React.FC = observer(() => {
               >
                 <Card
                   style={{
-                    background: tokens.gradients.primary,
+                    background: themeToken.colorPrimary,
                     border: 'none',
-                    borderRadius: tokens.radius.lg,
+                    borderRadius: 16,
                   }}
                   styles={{ body: { padding: '20px 24px' } }}
                 >
@@ -302,7 +307,7 @@ const Dashboard: React.FC = observer(() => {
                 >
                   <Card
                     hoverable
-                    style={{ borderRadius: tokens.radius.lg }}
+                    style={{ borderRadius: 16 }}
                     actions={[
                       <Tooltip key="workspace" title="Open workspace">
                         <Button
@@ -352,8 +357,8 @@ const Dashboard: React.FC = observer(() => {
                           style={{
                             width: 40,
                             height: 40,
-                            borderRadius: tokens.radius.md,
-                            background: tokens.gradients.primary,
+                            borderRadius: 10,
+                            background: themeToken.colorPrimary,
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -403,7 +408,7 @@ const Dashboard: React.FC = observer(() => {
                                 percent={progress}
                                 showInfo={false}
                                 size="small"
-                                strokeColor={tokens.colors.success}
+                                strokeColor={themeToken.colorSuccess}
                               />
                             </div>
                           )}

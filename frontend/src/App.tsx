@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
 import { RouterProvider } from 'react-router';
-import router from './routes';
 import { observer } from 'mobx-react-lite';
 import { ConfigProvider, theme as antTheme, App as AntApp } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { themeStore } from './store/themeStore';
-import { tokens } from './styles/design-tokens';
+import router from './routes';
 import ErrorBoundary from './components/ErrorBoundary';
 
 const queryClient = new QueryClient({
@@ -15,54 +14,20 @@ const queryClient = new QueryClient({
 });
 
 const App: React.FC = observer(function App() {
-  const isDark = themeStore.mode === 'dark';
+  const isDarkTheme = themeStore.mode === 'dark';
 
   useEffect(() => {
     // https://github.com/ant-design/ant-design/discussions/40290
-    document.body.style.backgroundColor = isDark
-      ? tokens.colors.darkBg
-      : tokens.colors.lightBg;
-  }, [isDark]);
+    document.body.style.backgroundColor = isDarkTheme ? '#1a1a1a' : '#edeae5';
+  }, [isDarkTheme]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ConfigProvider
         theme={{
-          algorithm: isDark
+          algorithm: isDarkTheme
             ? antTheme.darkAlgorithm
             : antTheme.defaultAlgorithm,
-          token: {
-            colorPrimary: isDark
-              ? tokens.colors.primaryDark
-              : tokens.colors.primary,
-            borderRadius: tokens.radius.md,
-            fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-            colorBgContainer: isDark
-              ? tokens.colors.darkSurface
-              : tokens.colors.lightSurface,
-            colorBgLayout: isDark
-              ? tokens.colors.darkBg
-              : tokens.colors.lightBg,
-            colorBorder: isDark
-              ? tokens.colors.darkBorder
-              : tokens.colors.lightBorder,
-            colorBorderSecondary: isDark
-              ? tokens.colors.darkBorder
-              : tokens.colors.lightBorder,
-          },
-          components: {
-            Layout: {
-              siderBg: isDark
-                ? tokens.colors.darkSurface
-                : tokens.colors.lightSurface,
-              headerBg: isDark
-                ? tokens.colors.darkSurface
-                : tokens.colors.lightSurface,
-            },
-            Menu: {
-              itemBorderRadius: tokens.radius.sm,
-            },
-          },
         }}
       >
         <AntApp notification={{ placement: 'topRight' }}>

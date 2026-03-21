@@ -26,7 +26,6 @@ import type {
   ProjectStats as ProjectStatsType,
   AnnotatorStats,
 } from '../types/api';
-import { tokens } from '../styles/design-tokens';
 import { LABEL_COLORS } from '../types/domain';
 
 interface TimelineEntry {
@@ -100,25 +99,25 @@ const ProjectStats: React.FC = observer(() => {
       title: 'Total Tasks',
       value: stats.total_tasks,
       icon: <FileTextOutlined />,
-      color: tokens.colors.primary,
+      color: themeToken.colorPrimary,
     },
     {
       title: 'Approved',
       value: stats.approved_tasks,
       icon: <CheckCircleOutlined />,
-      color: tokens.colors.success,
+      color: themeToken.colorSuccess,
     },
     {
       title: 'Rejected',
       value: stats.rejected_tasks,
       icon: <CloseCircleOutlined />,
-      color: tokens.colors.error,
+      color: themeToken.colorError,
     },
     {
       title: 'Pending Review',
       value: stats.pending_review,
       icon: <ClockCircleOutlined />,
-      color: tokens.colors.warning,
+      color: themeToken.colorWarning,
     },
   ];
 
@@ -159,7 +158,7 @@ const ProjectStats: React.FC = observer(() => {
               type="circle"
               percent={stats.progress_percent}
               format={(pct) => `${String(pct)}%`}
-              strokeColor={tokens.colors.primary}
+              strokeColor={themeToken.colorPrimary}
               size={160}
             />
             <div style={{ marginTop: 16 }}>
@@ -260,7 +259,7 @@ const ProjectStats: React.FC = observer(() => {
                     style={{
                       width: '100%',
                       height: `${String((entry.approved / timelineMax) * 100)}%`,
-                      background: tokens.colors.success,
+                      background: themeToken.colorSuccess,
                       borderRadius: '2px 2px 0 0',
                       minHeight: entry.approved > 0 ? 2 : 0,
                     }}
@@ -290,7 +289,7 @@ const ProjectStats: React.FC = observer(() => {
                   width: 12,
                   height: 12,
                   borderRadius: 2,
-                  background: tokens.colors.success,
+                  background: themeToken.colorSuccess,
                 }}
               />
               <Typography.Text type="secondary" style={{ fontSize: 11 }}>

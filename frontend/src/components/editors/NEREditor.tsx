@@ -19,9 +19,9 @@ import type {
   ProjectConfig,
 } from '../../types/api';
 import { isNERTaskData } from '../../types/api';
-import { tokens } from '../../styles/design-tokens';
 import { LABEL_COLORS } from '../../types/domain';
 import { nerEditorStore } from '../../store/nerEditorStore';
+import { theme } from 'antd';
 
 interface Props {
   task: Task;
@@ -44,6 +44,7 @@ const DEFAULT_LABELS = [
 ];
 
 const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
+  const { token: themeToken } = theme.useToken();
   const labels = useMemo(
     () => config.labels ?? DEFAULT_LABELS,
     [config.labels]
@@ -149,7 +150,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
                   key={label}
                   color={
                     nerEditorStore.selectedLabel === label
-                      ? LABEL_COLORS[label] || tokens.colors.primary
+                      ? LABEL_COLORS[label] || themeToken.colorPrimary
                       : undefined
                   }
                   onClick={() => nerEditorStore.setSelectedLabel(label)}
@@ -318,7 +319,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
 
           if (activeEntity) {
             const color =
-              LABEL_COLORS[activeEntity.label] || tokens.colors.primary;
+              LABEL_COLORS[activeEntity.label] || themeToken.colorPrimary;
             return (
               <motion.span
                 key={`${String(i)}-${activeEntity.label}`}

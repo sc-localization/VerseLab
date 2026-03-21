@@ -129,6 +129,7 @@ export type AuditResourceType = 'user' | 'invitation' | 'project';
 
 // Auth form mode (replaces boolean flags)
 
+export type AuthFormToggleMode = 'login' | 'register';
 export type AuthFormMode = 'setup' | 'login' | 'register' | 'invite';
 
 // NER label colors
