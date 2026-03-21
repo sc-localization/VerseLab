@@ -18,6 +18,8 @@ import {
   Space,
   Progress,
   Tooltip,
+  Avatar,
+  Flex,
 } from 'antd';
 import {
   PlusOutlined,
@@ -142,28 +144,24 @@ const Dashboard: React.FC = observer(() => {
       : null;
 
   return (
-    <div style={{ padding: 24 }}>
+    <Flex vertical gap={24} style={{ padding: 24 }}>
       {/* Continue button */}
       {lastActiveProject && (
-        <div style={{ marginBottom: 16 }}>
-          <Button
-            type="primary"
-            size="large"
-            icon={<AppstoreOutlined />}
-            onClick={() =>
-              void navigate(
-                `/projects/${String(lastActiveProject.id)}/workspace`
-              )
-            }
-          >
-            Continue: {lastActiveProject.name}
-          </Button>
-        </div>
+        <Button
+          type="primary"
+          size="large"
+          icon={<AppstoreOutlined />}
+          onClick={() =>
+            void navigate(`/projects/${String(lastActiveProject.id)}/workspace`)
+          }
+        >
+          Continue: {lastActiveProject.name}
+        </Button>
       )}
 
       {/* Personal metrics */}
       {overview && (
-        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+        <Row gutter={[16, 16]}>
           {[
             ...(authStore.isAdmin
               ? [
@@ -198,7 +196,7 @@ const Dashboard: React.FC = observer(() => {
               >
                 <Card
                   style={{
-                    background: themeToken.colorPrimary,
+                    // background: themeToken.colorPrimary,
                     border: 'none',
                     borderRadius: 16,
                   }}
@@ -206,14 +204,15 @@ const Dashboard: React.FC = observer(() => {
                 >
                   <Statistic
                     title={
-                      <span
-                        style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13 }}
+                      <Typography.Text
+                        type="secondary"
+                        style={{ fontSize: 13 }}
                       >
                         {stat.title}
-                      </span>
+                      </Typography.Text>
                     }
                     value={stat.value}
-                    styles={{ content: { color: 'white', fontWeight: 700 } }}
+                    styles={{ content: { fontWeight: 700 } }}
                   />
                 </Card>
               </motion.div>
@@ -223,16 +222,7 @@ const Dashboard: React.FC = observer(() => {
       )}
 
       {/* Header with search and filters */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 16,
-          flexWrap: 'wrap',
-          gap: 12,
-        }}
-      >
+      <Flex justify="space-between" align="center" wrap gap={12}>
         <Typography.Title level={4} style={{ margin: 0 }}>
           Projects
         </Typography.Title>
@@ -265,7 +255,7 @@ const Dashboard: React.FC = observer(() => {
             </Button>
           )}
         </Space>
-      </div>
+      </Flex>
 
       {isLoading ? (
         <Row gutter={[16, 16]}>
@@ -353,21 +343,15 @@ const Dashboard: React.FC = observer(() => {
                   >
                     <Card.Meta
                       avatar={
-                        <div
+                        <Avatar
+                          shape="square"
+                          size={40}
+                          icon={<FolderOutlined />}
                           style={{
-                            width: 40,
-                            height: 40,
                             borderRadius: 10,
                             background: themeToken.colorPrimary,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
                           }}
-                        >
-                          <FolderOutlined
-                            style={{ color: 'white', fontSize: 18 }}
-                          />
-                        </div>
+                        />
                       }
                       title={
                         <Space>
@@ -381,16 +365,10 @@ const Dashboard: React.FC = observer(() => {
                         </Space>
                       }
                       description={
-                        <div>
+                        <Flex vertical gap={8}>
                           {stats && (
-                            <div style={{ marginBottom: 8 }}>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  marginBottom: 4,
-                                }}
-                              >
+                            <Flex vertical gap={4}>
+                              <Flex justify="space-between">
                                 <Typography.Text
                                   type="secondary"
                                   style={{ fontSize: 12 }}
@@ -403,14 +381,14 @@ const Dashboard: React.FC = observer(() => {
                                 >
                                   {progress}%
                                 </Typography.Text>
-                              </div>
+                              </Flex>
                               <Progress
                                 percent={progress}
                                 showInfo={false}
                                 size="small"
                                 strokeColor={themeToken.colorSuccess}
                               />
-                            </div>
+                            </Flex>
                           )}
                           <Typography.Text
                             type="secondary"
@@ -418,7 +396,7 @@ const Dashboard: React.FC = observer(() => {
                           >
                             {new Date(project.created_at).toLocaleDateString()}
                           </Typography.Text>
-                        </div>
+                        </Flex>
                       }
                     />
                   </Card>
@@ -504,7 +482,7 @@ const Dashboard: React.FC = observer(() => {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </Flex>
   );
 });
 

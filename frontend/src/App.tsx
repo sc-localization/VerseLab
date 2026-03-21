@@ -15,19 +15,26 @@ const queryClient = new QueryClient({
 
 const App: React.FC = observer(function App() {
   const isDarkTheme = themeStore.mode === 'dark';
+  const algorithm = isDarkTheme
+    ? antTheme.darkAlgorithm
+    : antTheme.defaultAlgorithm;
+  const dt = antTheme.getDesignToken({ algorithm });
 
   useEffect(() => {
-    // https://github.com/ant-design/ant-design/discussions/40290
-    document.body.style.backgroundColor = isDarkTheme ? '#1a1a1a' : '#edeae5';
-  }, [isDarkTheme]);
+    document.body.style.backgroundColor = dt.colorBgLayout;
+  }, [dt.colorBgLayout]);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ConfigProvider
         theme={{
-          algorithm: isDarkTheme
-            ? antTheme.darkAlgorithm
-            : antTheme.defaultAlgorithm,
+          algorithm,
+          components: {
+            Layout: {
+              headerBg: dt.colorBgContainer,
+              bodyBg: dt.colorBgLayout,
+            },
+          },
         }}
       >
         <AntApp notification={{ placement: 'topRight' }}>

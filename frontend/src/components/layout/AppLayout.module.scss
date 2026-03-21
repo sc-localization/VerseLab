@@ -1,0 +1,26 @@
+.sider {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 100;
+}
+
+.siderHeader {
+  height: 56px;
+}
+
+.siderMenuWrapper {
+  flex: 1;
+  overflow: auto;
+}
+
+.siderMenu {
+  border: none;
+  padding: 8px 4px;
+}
+
+.content {
+  padding: 0;
+  min-height: calc(100vh - 56px);
+}
