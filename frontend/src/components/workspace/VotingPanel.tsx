@@ -28,7 +28,9 @@ import type {
   ProjectType,
   VoteValue,
 } from '../../types/api';
-import { LABEL_COLORS, annotationStatusColor, ProjectTypes } from '../../types';
+import { annotationStatusColor, ProjectTypes } from '../../types';
+import NEREntityTags from '../shared/NEREntityTags';
+import TranslationResultDisplay from '../shared/TranslationResultDisplay';
 
 interface Props {
   taskId: number;
@@ -69,48 +71,6 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
 
   if (isLoading) return <Spin size="small" />;
   if (annotations.length <= 1) return null;
-
-  const renderNERResult = (result: NERAnnotationResult) => {
-    const entities = result;
-    if (!Array.isArray(entities) || entities.length === 0) {
-      return (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          No entities
-        </Typography.Text>
-      );
-    }
-    return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {entities.map((e, i) => (
-          <Tag
-            key={i}
-            color={LABEL_COLORS[e.label]}
-            style={{ fontSize: 11, margin: 0 }}
-          >
-            {e.text} <sub style={{ fontSize: 9 }}>{e.label}</sub>
-          </Tag>
-        ))}
-      </div>
-    );
-  };
-
-  const renderTranslationResult = (result: TranslationAnnotationResult) => {
-    const translations = result;
-    return (
-      <div>
-        {Object.entries(translations).map(([lang, text]) => (
-          <div key={lang} style={{ marginBottom: 2 }}>
-            <Tag
-              style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}
-            >
-              {lang}
-            </Tag>
-            <Typography.Text style={{ fontSize: 12 }}>{text}</Typography.Text>
-          </div>
-        ))}
-      </div>
-    );
-  };
 
   return (
     <div
@@ -178,11 +138,13 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
 
               {/* Content */}
               <div style={{ marginBottom: 8 }}>
-                {projectType === ProjectTypes.NER
-                  ? renderNERResult(ann.result as NERAnnotationResult)
-                  : renderTranslationResult(
-                      ann.result as TranslationAnnotationResult
-                    )}
+                {projectType === ProjectTypes.NER ? (
+                  <NEREntityTags result={ann.result as NERAnnotationResult} />
+                ) : (
+                  <TranslationResultDisplay
+                    result={ann.result as TranslationAnnotationResult}
+                  />
+                )}
               </div>
 
               {/* Review note */}

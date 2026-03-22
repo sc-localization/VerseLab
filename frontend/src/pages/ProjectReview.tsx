@@ -35,6 +35,8 @@ import {
   ProjectTypes,
 } from '../types';
 import { reviewStore } from '../store/reviewStore';
+import NEREntityTags from '../components/shared/NEREntityTags';
+import TranslationResultDisplay from '../components/shared/TranslationResultDisplay';
 
 const ProjectReview: React.FC = observer(() => {
   const { projectId } = useParams();
@@ -103,47 +105,6 @@ const ProjectReview: React.FC = observer(() => {
     setRejectModalOpen(false);
     setRejectNote('');
     setRejectingId(null);
-  };
-
-  const renderNERAnnotation = (result: NERAnnotationResult) => {
-    const entities = result;
-    if (!Array.isArray(entities) || entities.length === 0) {
-      return (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          No entities
-        </Typography.Text>
-      );
-    }
-    return (
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        {entities.map((e, i) => (
-          <Tag
-            key={i}
-            color={LABEL_COLORS[e.label]}
-            style={{ fontSize: 11, margin: 0 }}
-          >
-            {e.text} <sub style={{ fontSize: 9 }}>{e.label}</sub>
-          </Tag>
-        ))}
-      </div>
-    );
-  };
-
-  const renderTranslationAnnotation = (result: TranslationAnnotationResult) => {
-    return (
-      <div>
-        {Object.entries(result).map(([lang, text]) => (
-          <div key={lang}>
-            <Tag
-              style={{ fontSize: 10, padding: '0 4px', margin: '0 4px 0 0' }}
-            >
-              {lang}
-            </Tag>
-            <Typography.Text style={{ fontSize: 12 }}>{text}</Typography.Text>
-          </div>
-        ))}
-      </div>
-    );
   };
 
   return (
@@ -226,11 +187,15 @@ const ProjectReview: React.FC = observer(() => {
                 >
                   Content:
                 </Typography.Text>
-                {project?.type === ProjectTypes.NER
-                  ? renderNERAnnotation(record.result as NERAnnotationResult)
-                  : renderTranslationAnnotation(
-                      record.result as TranslationAnnotationResult
-                    )}
+                {project?.type === ProjectTypes.NER ? (
+                  <NEREntityTags
+                    result={record.result as NERAnnotationResult}
+                  />
+                ) : (
+                  <TranslationResultDisplay
+                    result={record.result as TranslationAnnotationResult}
+                  />
+                )}
                 {record.task_data && (
                   <div style={{ marginTop: 8 }}>
                     <Typography.Text
