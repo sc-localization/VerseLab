@@ -39,6 +39,7 @@ const DangerZoneTab: React.FC<Props> = observer(({ projectId }) => {
           Deleting a project removes all tasks, annotations, and members
           permanently.
         </Typography.Text>
+
         <Button
           danger
           type="primary"

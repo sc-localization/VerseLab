@@ -58,12 +58,14 @@ const TaskListPanel: React.FC<Props> = observer(
             <span style={{ fontSize: 13, fontWeight: 600 }}>
               {completedCount} / {workspaceStore.totalTasks}
             </span>
+
             <span
               style={{ fontSize: 13, color: themeToken.colorTextSecondary }}
             >
               {progressPercent}%
             </span>
           </div>
+
           <div
             style={{
               height: 4,
@@ -95,6 +97,7 @@ const TaskListPanel: React.FC<Props> = observer(
             allowClear
             style={{ flex: 1 }}
           />
+
           <Select
             size="small"
             value={workspaceStore.statusFilter}

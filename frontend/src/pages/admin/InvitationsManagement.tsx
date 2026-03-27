@@ -79,6 +79,7 @@ const InvitationsManagement: React.FC = observer(() => {
 
   const copyLink = (inv: Invitation) => {
     const url = `${window.location.origin}/auth?token=${inv.token}`;
+
     void navigator.clipboard.writeText(url);
     setCopiedId(inv.id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -100,6 +101,7 @@ const InvitationsManagement: React.FC = observer(() => {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Invitations
         </Typography.Title>
+
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -169,6 +171,7 @@ const InvitationsManagement: React.FC = observer(() => {
                     />
                   </Tooltip>
                 )}
+
                 <Popconfirm
                   title="Delete this invitation?"
                   onConfirm={() => deleteInvitation.mutate(inv.id)}

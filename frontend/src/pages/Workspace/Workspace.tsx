@@ -37,9 +37,11 @@ const Workspace: React.FC = observer(() => {
 
   // Responsive
   const [isNarrow, setIsNarrow] = useState(window.innerWidth < 1024);
+
   useEffect(() => {
     const handler = () => setIsNarrow(window.innerWidth < 1024);
     window.addEventListener('resize', handler);
+
     return () => window.removeEventListener('resize', handler);
   }, []);
 
@@ -53,7 +55,9 @@ const Workspace: React.FC = observer(() => {
     queryKey: ['project', projectId],
     queryFn: async () => {
       const res = await api.get<Project>(`/projects/${String(projectId)}`);
+
       if (!isProject(res.data)) throw new Error('Invalid project');
+
       return res.data;
     },
   });
@@ -107,7 +111,9 @@ const Workspace: React.FC = observer(() => {
         workspaceStore.selectNext();
       }
     };
+
     window.addEventListener('keydown', handler);
+
     return () => window.removeEventListener('keydown', handler);
   });
 
@@ -187,6 +193,7 @@ const Workspace: React.FC = observer(() => {
             />
           )}
         </div>
+
         {/* Voting panel - shown when task has multiple annotations */}
         {selectedTask && selectedTask.annotation_count > 1 && (
           <VotingPanel
@@ -221,6 +228,7 @@ const Workspace: React.FC = observer(() => {
             pageSize={pageSize}
           />
         </Drawer>
+
         {editorPanel}
       </div>
     );
@@ -236,7 +244,9 @@ const Workspace: React.FC = observer(() => {
           pageSize={pageSize}
         />
       )}
+
       {editorPanel}
+
       {contextOpen && selectedTask && (
         <ContextPanel
           task={selectedTask}

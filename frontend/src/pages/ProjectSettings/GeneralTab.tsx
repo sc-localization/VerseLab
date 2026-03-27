@@ -55,21 +55,28 @@ const GeneralTab: React.FC<Props> = observer(
 
     const handleAddLabel = () => {
       const label = newLabel.trim().toUpperCase();
+
       if (!label) return;
+
       const current = project.config.labels ?? [];
+
       if (current.includes(label)) {
         notification.warning({ message: 'Label already exists' });
+
         return;
       }
+
       void updateProjectConfig({
         ...project.config,
         labels: [...current, label],
       });
+
       setNewLabel('');
     };
 
     const handleRemoveLabel = (label: string) => {
       const current = project.config.labels ?? [];
+
       void updateProjectConfig({
         ...project.config,
         labels: current.filter((l: string) => l !== label),
@@ -79,11 +86,13 @@ const GeneralTab: React.FC<Props> = observer(
     const handleMoveLabel = (label: string, direction: 'up' | 'down') => {
       const current = [...(project.config.labels ?? [])];
       const idx = current.indexOf(label);
+
       if (direction === 'up' && idx > 0) {
         [current[idx - 1], current[idx]] = [current[idx], current[idx - 1]];
       } else if (direction === 'down' && idx < current.length - 1) {
         [current[idx], current[idx + 1]] = [current[idx + 1], current[idx]];
       }
+
       void updateProjectConfig({ ...project.config, labels: current });
     };
 
@@ -97,8 +106,10 @@ const GeneralTab: React.FC<Props> = observer(
             >
               Name
             </Typography.Text>
+
             <Typography.Text strong>{project.name}</Typography.Text>
           </div>
+
           <div style={{ marginBottom: 16 }}>
             <Typography.Text
               type="secondary"
@@ -106,8 +117,10 @@ const GeneralTab: React.FC<Props> = observer(
             >
               Type
             </Typography.Text>
+
             <Tag color={projectTypeColor(project.type)}>{project.type}</Tag>
           </div>
+
           {project.type === ProjectTypes.TRANSLATION && (
             <>
               <div style={{ marginBottom: 16 }}>
@@ -117,6 +130,7 @@ const GeneralTab: React.FC<Props> = observer(
                 >
                   Source Language
                 </Typography.Text>
+
                 <Select
                   size="small"
                   showSearch
@@ -132,6 +146,7 @@ const GeneralTab: React.FC<Props> = observer(
                   options={LANGUAGE_OPTIONS}
                 />
               </div>
+
               <div>
                 <Typography.Text
                   type="secondary"
@@ -139,6 +154,7 @@ const GeneralTab: React.FC<Props> = observer(
                 >
                   Target Languages
                 </Typography.Text>
+
                 <Select
                   size="small"
                   mode="multiple"
@@ -169,6 +185,7 @@ const GeneralTab: React.FC<Props> = observer(
             Automatically approve annotations when they receive enough upvotes.
             Set to 0 to disable auto-approve.
           </Typography.Text>
+
           <Space>
             <Input
               type="number"
@@ -182,9 +199,11 @@ const GeneralTab: React.FC<Props> = observer(
               style={{ width: 80 }}
               size="small"
             />
+
             <Typography.Text style={{ fontSize: 12 }}>
               upvotes to auto-approve
             </Typography.Text>
+
             <Button
               size="small"
               type="primary"
@@ -214,6 +233,7 @@ const GeneralTab: React.FC<Props> = observer(
                   onPressEnter={handleAddLabel}
                   style={{ width: 160 }}
                 />
+
                 <Button
                   size="small"
                   type="primary"
@@ -224,6 +244,7 @@ const GeneralTab: React.FC<Props> = observer(
                 </Button>
               </div>
             )}
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {(project.config.labels ?? []).map(
                 (label: string, idx: number) => (
@@ -241,12 +262,14 @@ const GeneralTab: React.FC<Props> = observer(
                     <Tag color={LABEL_COLORS[label]} style={{ margin: 0 }}>
                       {label}
                     </Tag>
+
                     <Typography.Text
                       type="secondary"
                       style={{ fontSize: 11, flex: 1 }}
                     >
                       Hotkey: {idx + 1 <= 9 ? idx + 1 : '-'}
                     </Typography.Text>
+
                     {canManage && (
                       <>
                         <Button
@@ -257,6 +280,7 @@ const GeneralTab: React.FC<Props> = observer(
                           disabled={idx === 0}
                           style={{ width: 24, height: 24, minWidth: 24 }}
                         />
+
                         <Button
                           type="text"
                           size="small"
@@ -267,6 +291,7 @@ const GeneralTab: React.FC<Props> = observer(
                           }
                           style={{ width: 24, height: 24, minWidth: 24 }}
                         />
+
                         <Popconfirm
                           title={`Remove ${label}?`}
                           onConfirm={() => handleRemoveLabel(label)}
@@ -285,6 +310,7 @@ const GeneralTab: React.FC<Props> = observer(
                 )
               )}
             </div>
+
             {(project.config.labels ?? []).length === 0 && (
               <Typography.Text type="secondary">
                 No labels configured. Default labels will be used.

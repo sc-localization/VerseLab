@@ -54,6 +54,7 @@ const Dashboard: React.FC = observer(() => {
     queryKey: ['all-project-stats', projects.map((p) => p.id).join(',')],
     queryFn: async () => {
       const stats: Record<number, ProjectStats> = {};
+
       await Promise.all(
         projects.map(async (p) => {
           try {
@@ -66,6 +67,7 @@ const Dashboard: React.FC = observer(() => {
           }
         })
       );
+
       return stats;
     },
     enabled: projects.length > 0,
@@ -81,8 +83,10 @@ const Dashboard: React.FC = observer(() => {
     }) => {
       const { source_language, target_languages, ...rest } = values;
       const config: Record<string, unknown> = {};
+
       if (source_language) config.source_language = source_language;
       if (target_languages?.length) config.target_languages = target_languages;
+
       return api.post('/projects', { ...rest, config });
     },
     onSuccess: () => {
@@ -93,7 +97,9 @@ const Dashboard: React.FC = observer(() => {
   const filteredProjects = projects.filter((p) => {
     if (searchText && !p.name.toLowerCase().includes(searchText.toLowerCase()))
       return false;
+
     if (typeFilter && p.type !== typeFilter) return false;
+
     return true;
   });
 
@@ -104,16 +110,21 @@ const Dashboard: React.FC = observer(() => {
           const s = (projectStats as Record<number, ProjectStats | undefined>)[
             p.id
           ];
+
           const bS = (projectStats as Record<number, ProjectStats | undefined>)[
             best.id
           ];
+
           if (!s) return best;
+
           if (!bS) return p;
+
           if (
             s.total_tasks - s.approved_tasks >
             bS.total_tasks - bS.approved_tasks
           )
             return p;
+
           return best;
         })
       : null;
@@ -148,6 +159,7 @@ const Dashboard: React.FC = observer(() => {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Projects
         </Typography.Title>
+
         <Space wrap>
           <Input
             prefix={<SearchOutlined />}
@@ -157,6 +169,7 @@ const Dashboard: React.FC = observer(() => {
             allowClear
             style={{ width: 200 }}
           />
+
           <Select
             value={typeFilter}
             onChange={setTypeFilter}
@@ -167,6 +180,7 @@ const Dashboard: React.FC = observer(() => {
               { value: 'TRANSLATION', label: 'Translation' },
             ]}
           />
+
           {authStore.isAdmin && (
             <Button
               type="primary"

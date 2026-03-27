@@ -119,18 +119,21 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                   <Typography.Text style={{ fontSize: 12 }}>
                     {ann.user_full_name ?? ann.user_email}
                   </Typography.Text>
+
                   <Tag
                     color={annotationStatusColor(ann.status)}
                     style={{ fontSize: 10, padding: '0 4px', margin: 0 }}
                   >
                     {ann.status}
                   </Tag>
+
                   {ann.is_final && (
                     <CheckCircleOutlined
                       style={{ color: themeToken.colorSuccess, fontSize: 12 }}
                     />
                   )}
                 </Space>
+
                 <Typography.Text type="secondary" style={{ fontSize: 10 }}>
                   {new Date(ann.created_at).toLocaleString()}
                 </Typography.Text>
@@ -184,6 +187,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                     <span style={{ fontSize: 11 }}>{ann.votes_up}</span>
                   </Button>
                 </Tooltip>
+
                 <Tooltip title="Downvote">
                   <Button
                     type="text"
@@ -203,6 +207,7 @@ const VotingPanel: React.FC<Props> = observer(({ taskId, projectType }) => {
                     <span style={{ fontSize: 11 }}>{ann.votes_down}</span>
                   </Button>
                 </Tooltip>
+
                 <Tooltip title="Comment">
                   <Button
                     type="text"

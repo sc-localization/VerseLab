@@ -24,6 +24,7 @@ const ProjectRoute: React.FC = observer(() => {
     if (data) {
       projectRoleStore.setRole(data.role);
     }
+
     return () => {
       projectRoleStore.clear();
     };

@@ -74,6 +74,7 @@ const AuditLog: React.FC = observer(() => {
           }}
           options={ACTION_OPTIONS.map((a) => ({ value: a, label: a }))}
         />
+
         <Select
           placeholder="Filter by resource"
           allowClear

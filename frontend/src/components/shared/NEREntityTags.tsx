@@ -17,6 +17,7 @@ const NEREntityTags: React.FC<Props> = observer(({ result }) => {
       </Typography.Text>
     );
   }
+
   return (
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
       {entities.map((e, i) => (

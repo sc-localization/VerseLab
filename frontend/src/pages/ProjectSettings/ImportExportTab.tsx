@@ -35,8 +35,10 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
+
       notification.error({ message: detail ?? 'Failed to preview file' });
     }
+
     return false;
   };
 
@@ -46,12 +48,14 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
         projectId,
         replaceOnImport
       );
+
       notification.success({
         message: `Import successful! ${String(count)} tasks imported.`,
       });
     } catch (err) {
       const errObj = err as { response?: { data?: { detail?: string } } };
       const detail = errObj.response?.data?.detail;
+
       notification.error({ message: detail ?? 'Import failed' });
     }
   };
@@ -73,6 +77,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
         >
           Upload INI files for Translation or JSON for NER.
         </Typography.Text>
+
         {projectRoleStore.isManager && !authStore.isAdmin && (
           <Typography.Text
             type="warning"
@@ -86,6 +91,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
             being applied.
           </Typography.Text>
         )}
+
         <Checkbox
           checked={replaceOnImport}
           onChange={(e) => setReplaceOnImport(e.target.checked)}
@@ -93,6 +99,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
         >
           Replace existing tasks
         </Checkbox>
+
         <Upload.Dragger
           beforeUpload={handleFilePreview}
           showUploadList={false}
@@ -103,6 +110,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
           </p>
           <p className="ant-upload-text">Click or drag file to upload</p>
         </Upload.Dragger>
+
         {uploading && (
           <Progress percent={50} status="active" style={{ marginTop: 16 }} />
         )}
@@ -124,6 +132,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
               >
                 File: {importPreview.filename}
               </Typography.Text>
+
               <Space
                 orientation="vertical"
                 style={{ width: '100%', marginBottom: 16 }}
@@ -131,6 +140,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
                 <Typography.Text>
                   <strong>{importPreview.total_tasks}</strong> tasks found
                 </Typography.Text>
+
                 {importPreview.with_entities > 0 && (
                   <Typography.Text>
                     {importPreview.with_entities} tasks with entities (
@@ -138,6 +148,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
                   </Typography.Text>
                 )}
               </Space>
+
               <Typography.Text
                 type="secondary"
                 style={{
@@ -148,6 +159,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
               >
                 Sample (first {Math.min(10, importPreview.sample.length)}):
               </Typography.Text>
+
               <div style={{ maxHeight: 200, overflow: 'auto' }}>
                 {importPreview.sample.map((s, i) => (
                   <div
@@ -180,9 +192,11 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
                         {s.key}
                       </Tag>
                     )}
+
                     <Typography.Text ellipsis style={{ fontSize: 12 }}>
                       {s.text}
                     </Typography.Text>
+
                     {(s.entities_count ?? 0) > 0 && (
                       <Tag color="blue" style={{ fontSize: 10, marginLeft: 4 }}>
                         {s.entities_count} entities
@@ -191,6 +205,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
                   </div>
                 ))}
               </div>
+
               <Checkbox
                 checked={replaceOnImport}
                 onChange={(e) => setReplaceOnImport(e.target.checked)}
@@ -202,6 +217,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
           )}
         </Modal>
       </Card>
+
       <Card title="Export Data" style={{ flex: 1, minWidth: 300 }}>
         <Typography.Text
           type="secondary"
@@ -209,6 +225,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
         >
           Download approved annotations for VerseBridge training.
         </Typography.Text>
+
         <Space>
           <Button
             icon={<DownloadOutlined />}
@@ -216,6 +233,7 @@ const ImportExportTab: React.FC<Props> = observer(({ projectId }) => {
           >
             JSON (NER)
           </Button>
+
           <Button
             icon={<DownloadOutlined />}
             onClick={() => void handleExport('ini')}

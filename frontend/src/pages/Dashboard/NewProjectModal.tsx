@@ -54,6 +54,7 @@ const NewProjectModal: React.FC<Props> = observer(
           >
             <Input />
           </Form.Item>
+
           <Form.Item name="type" label="Type" rules={[{ required: true }]}>
             <Select
               options={[
@@ -65,6 +66,7 @@ const NewProjectModal: React.FC<Props> = observer(
               ]}
             />
           </Form.Item>
+
           <Form.Item
             noStyle
             shouldUpdate={(prev: { type: string }, cur: { type: string }) =>

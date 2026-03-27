@@ -106,20 +106,25 @@ const ProjectStats: React.FC = observer(() => {
               strokeColor={themeToken.colorPrimary}
               size={160}
             />
+
             <div style={{ marginTop: 16 }}>
               <Typography.Text type="secondary">
                 {stats.annotated_tasks} of {stats.total_tasks} tasks annotated
               </Typography.Text>
+
               <br />
+
               <Typography.Text type="secondary">
                 Avg. {stats.avg_annotations_per_task} annotations per task
               </Typography.Text>
+
               {etaDays !== null && (
                 <>
                   <br />
                   <Typography.Text strong>
                     ETA: ~{etaDays} day{etaDays !== 1 ? 's' : ''} remaining
                   </Typography.Text>
+
                   <Typography.Text
                     type="secondary"
                     style={{ fontSize: 11, display: 'block' }}
@@ -131,6 +136,7 @@ const ProjectStats: React.FC = observer(() => {
             </div>
           </Card>
         </Col>
+
         <Col xs={24} sm={12}>
           <Card title="Annotator Leaderboard">
             <Table

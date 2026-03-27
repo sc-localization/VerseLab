@@ -137,7 +137,9 @@ const MembersManagement: React.FC = observer(() => {
 
   const filteredUsers = users.filter((u) => {
     if (!searchText) return true;
+
     const q = searchText.toLowerCase();
+
     return (
       u.email.toLowerCase().includes(q) ||
       u.full_name?.toLowerCase().includes(q)
@@ -154,6 +156,7 @@ const MembersManagement: React.FC = observer(() => {
         </Typography.Text>
       );
     }
+
     if (record.project_assignments.length === 0) {
       return (
         <Typography.Text type="secondary">

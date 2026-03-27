@@ -30,6 +30,7 @@ const LabelDistribution: React.FC<Props> = observer(({ labelStats }) => {
             >
               {entry.label}
             </Tag>
+
             <div
               style={{
                 flex: 1,
@@ -50,6 +51,7 @@ const LabelDistribution: React.FC<Props> = observer(({ labelStats }) => {
                 }}
               />
             </div>
+
             <Typography.Text
               style={{ fontSize: 12, width: 40, textAlign: 'right' }}
             >

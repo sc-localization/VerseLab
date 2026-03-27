@@ -58,6 +58,7 @@ const TimelineChart: React.FC<Props> = observer(({ timeline }) => {
                   minHeight: entry.approved > 0 ? 2 : 0,
                 }}
               />
+
               <div
                 style={{
                   width: '100%',
@@ -67,6 +68,7 @@ const TimelineChart: React.FC<Props> = observer(({ timeline }) => {
                 }}
               />
             </div>
+
             <Typography.Text
               type="secondary"
               style={{ fontSize: 8, lineHeight: 1, marginTop: 2 }}
@@ -76,6 +78,7 @@ const TimelineChart: React.FC<Props> = observer(({ timeline }) => {
           </div>
         ))}
       </div>
+
       <div style={{ marginTop: 8, display: 'flex', gap: 16 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <div
@@ -86,10 +89,12 @@ const TimelineChart: React.FC<Props> = observer(({ timeline }) => {
               background: themeToken.colorSuccess,
             }}
           />
+
           <Typography.Text type="secondary" style={{ fontSize: 11 }}>
             Approved
           </Typography.Text>
         </div>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <div
             style={{
@@ -99,6 +104,7 @@ const TimelineChart: React.FC<Props> = observer(({ timeline }) => {
               background: themeToken.colorBorderSecondary,
             }}
           />
+
           <Typography.Text type="secondary" style={{ fontSize: 11 }}>
             Other
           </Typography.Text>

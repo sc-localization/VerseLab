@@ -77,6 +77,7 @@ const Profile: React.FC = observer(() => {
           <Form.Item name="full_name" label="Full Name">
             <Input />
           </Form.Item>
+
           <Button type="primary" htmlType="submit" loading={savingName}>
             Save Name
           </Button>
@@ -94,6 +95,7 @@ const Profile: React.FC = observer(() => {
             style={{ marginBottom: 16 }}
           />
         )}
+
         <Form
           form={passwordForm}
           layout="vertical"
@@ -115,6 +117,7 @@ const Profile: React.FC = observer(() => {
           >
             <Input.Password />
           </Form.Item>
+
           <Form.Item
             name="confirm"
             label="Confirm Password"
@@ -132,6 +135,7 @@ const Profile: React.FC = observer(() => {
           >
             <Input.Password />
           </Form.Item>
+
           <Button type="primary" htmlType="submit" loading={savingPassword}>
             Change Password
           </Button>

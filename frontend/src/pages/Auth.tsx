@@ -8,6 +8,7 @@ const Auth: React.FC = observer(() => {
   return (
     <Layout style={{ minHeight: '100vh' }}>
       <AppHeader mode="minimal" />
+
       <Layout.Content>
         <Flex
           vertical

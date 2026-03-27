@@ -137,16 +137,19 @@ const ProjectReview: React.FC = observer(() => {
                 { value: 'REJECTED', label: 'Rejected' },
               ]}
             />
+
             <Typography.Text type="secondary">
               {reviewStore.annotationsTotal} annotation
               {reviewStore.annotationsTotal !== 1 ? 's' : ''}
             </Typography.Text>
           </Space>
+
           {reviewStore.selectedRowKeys.length > 0 && (
             <Space>
               <Typography.Text strong>
                 {reviewStore.selectedRowKeys.length} selected
               </Typography.Text>
+
               <Button
                 type="primary"
                 icon={<CheckOutlined />}
@@ -155,6 +158,7 @@ const ProjectReview: React.FC = observer(() => {
               >
                 Approve All
               </Button>
+
               <Button
                 danger
                 icon={<CloseOutlined />}
@@ -165,6 +169,7 @@ const ProjectReview: React.FC = observer(() => {
             </Space>
           )}
         </div>
+
         <Table
           dataSource={reviewStore.annotations}
           rowKey="id"
@@ -208,6 +213,7 @@ const ProjectReview: React.FC = observer(() => {
                     >
                       Source text:
                     </Typography.Text>
+
                     <Typography.Text style={{ fontSize: 12 }}>
                       {getTaskText(record.task_data)}
                     </Typography.Text>
@@ -309,6 +315,7 @@ const ProjectReview: React.FC = observer(() => {
                         size="small"
                       />
                     </Tooltip>
+
                     <Tooltip title="Reject with note">
                       <Button
                         type="text"

@@ -91,6 +91,7 @@ const ContextPanel: React.FC<Props> = observer(
             >
               Key
             </Typography.Text>
+
             <div style={{ marginBottom: 4 }}>
               <Typography.Text
                 code
@@ -99,9 +100,11 @@ const ContextPanel: React.FC<Props> = observer(
                 {iniKey}
               </Typography.Text>
             </div>
+
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
               {parseIniKey(iniKey)}
             </Typography.Text>
+
             <Divider style={{ margin: '12px 0' }} />
           </>
         )}
@@ -117,6 +120,7 @@ const ContextPanel: React.FC<Props> = observer(
         >
           Glossary
         </Typography.Text>
+
         <div style={{ marginTop: 8, marginBottom: 12 }}>
           {matchedTerms.length === 0 ? (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -147,11 +151,13 @@ const ContextPanel: React.FC<Props> = observer(
                     >
                       {lang}
                     </Tag>
+
                     <Typography.Text style={{ fontSize: 12 }}>
                       {trans}
                     </Typography.Text>
                   </div>
                 ))}
+
                 {term.notes && (
                   <Typography.Text
                     type="secondary"
@@ -169,6 +175,7 @@ const ContextPanel: React.FC<Props> = observer(
         {project.type === ProjectTypes.TRANSLATION && (
           <>
             <Divider style={{ margin: '12px 0' }} />
+
             <Typography.Text
               type="secondary"
               style={{
@@ -179,6 +186,7 @@ const ContextPanel: React.FC<Props> = observer(
             >
               Translation Memory
             </Typography.Text>
+
             <div style={{ marginTop: 8, marginBottom: 12 }}>
               {tmLoading ? (
                 <Spin size="small" />
@@ -208,6 +216,7 @@ const ContextPanel: React.FC<Props> = observer(
                       {match.source.slice(0, 80)}
                       {match.source.length > 80 ? '...' : ''}
                     </Typography.Text>
+
                     {Object.entries(match.result).map(([lang, text]) => (
                       <div key={lang}>
                         <Tag
@@ -219,11 +228,13 @@ const ContextPanel: React.FC<Props> = observer(
                         >
                           {lang}
                         </Tag>
+
                         <Typography.Text style={{ fontSize: 12 }}>
                           {text}
                         </Typography.Text>
                       </div>
                     ))}
+
                     <Typography.Text
                       type="secondary"
                       style={{ fontSize: 10, display: 'block', marginTop: 2 }}
@@ -250,15 +261,18 @@ const ContextPanel: React.FC<Props> = observer(
         >
           Task Info
         </Typography.Text>
+
         <div style={{ marginTop: 8 }}>
           <div style={{ marginBottom: 4 }}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               ID:{' '}
             </Typography.Text>
+
             <Typography.Text style={{ fontSize: 12 }}>
               #{task.id}
             </Typography.Text>
           </div>
+
           <div style={{ marginBottom: 4 }}>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Annotations:{' '}
@@ -271,6 +285,7 @@ const ContextPanel: React.FC<Props> = observer(
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               Final:{' '}
             </Typography.Text>
+
             <Tag
               color={task.has_final ? 'success' : 'default'}
               style={{ fontSize: 11 }}

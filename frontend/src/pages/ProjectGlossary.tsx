@@ -45,6 +45,7 @@ const ProjectGlossary: React.FC = observer(() => {
     const translationsMap: Record<string, string> = {};
     (values.translations || '').split('\n').forEach((line: string) => {
       const [lang, ...rest] = line.split(':');
+
       if (lang && rest.length > 0)
         translationsMap[lang.trim()] = rest.join(':').trim();
     });
@@ -98,6 +99,7 @@ const ProjectGlossary: React.FC = observer(() => {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Glossary
         </Typography.Title>
+
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -118,6 +120,7 @@ const ProjectGlossary: React.FC = observer(() => {
         >
           {glossary.length} term{glossary.length !== 1 ? 's' : ''}
         </Typography.Text>
+
         <Table
           dataSource={glossary}
           rowKey="id"
@@ -224,6 +227,7 @@ const ProjectGlossary: React.FC = observer(() => {
               disabled={!!editingTerm}
             />
           </Form.Item>
+
           <Form.Item
             name="translations"
             label="Translations (one per line: lang: text)"
@@ -233,6 +237,7 @@ const ProjectGlossary: React.FC = observer(() => {
               rows={3}
             />
           </Form.Item>
+
           <Form.Item name="notes" label="Notes">
             <Input placeholder="Context or usage notes" />
           </Form.Item>
