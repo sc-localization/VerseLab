@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { RouterProvider } from 'react-router';
 import { observer } from 'mobx-react-lite';
 import { ConfigProvider, theme as antTheme, App as AntApp } from 'antd';
@@ -16,7 +16,7 @@ const queryClient = new QueryClient({
 
 const App: React.FC = observer(function App() {
   const isDarkTheme = themeStore.mode === 'dark';
-  const { defaultAlgorithm, darkAlgorithm, getDesignToken } = antTheme;
+  const { defaultAlgorithm, darkAlgorithm } = antTheme;
 
   const algorithm = isDarkTheme ? darkAlgorithm : defaultAlgorithm;
 
@@ -25,8 +25,9 @@ const App: React.FC = observer(function App() {
     algorithm,
     token: {
       // Base colors (Grayscale)
-      colorPrimary: isDarkTheme ? '#3a3a3a' : '#3a3a3a',
-      colorLink: isDarkTheme ? '#3a3a3a' : '#3a3a3a',
+      colorPrimary: isDarkTheme ? '#595959' : '#595959',
+      colorLink: isDarkTheme ? '#7a7a7a' : '#3a3a3a',
+      colorBgBase: isDarkTheme ? '#0e0e0e' : '#f5f5f5',
 
       // Accent colors (Centralized here)
       // These will affect all components using color="blue", color="magenta", etc.
@@ -55,12 +56,6 @@ const App: React.FC = observer(function App() {
       },
     },
   };
-
-  const dt = getDesignToken(themeConfig);
-
-  useEffect(() => {
-    document.body.style.backgroundColor = dt.colorBgLayout;
-  }, [dt.colorBgLayout]);
 
   return (
     <QueryClientProvider client={queryClient}>
