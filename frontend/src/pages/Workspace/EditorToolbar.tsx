@@ -7,14 +7,9 @@ import {
   InfoCircleOutlined,
 } from '@ant-design/icons';
 import { observer } from 'mobx-react-lite';
-import type { Project } from '../../types/api';
+import type { Project, PresenceUser } from '../../types/api';
 import { projectTypeColor } from '../../types';
 import { workspaceStore } from '../../store/workspaceStore';
-
-interface PresenceUser {
-  name: string;
-  task_id?: number;
-}
 
 interface Props {
   project: Project;
@@ -50,7 +45,9 @@ const EditorToolbar: React.FC<Props> = observer(
             />
           )}
           <span style={{ fontWeight: 600 }}>{project.name}</span>
+
           <Tag color={projectTypeColor(project.type)}>{project.type}</Tag>
+
           {presenceUsers.length > 0 && (
             <Tooltip
               title={presenceUsers
@@ -78,6 +75,7 @@ const EditorToolbar: React.FC<Props> = observer(
             </Tooltip>
           )}
         </Space>
+
         <Space>
           <Tooltip title="Previous (↑)">
             <Button
@@ -87,9 +85,11 @@ const EditorToolbar: React.FC<Props> = observer(
               onClick={() => workspaceStore.selectPrev()}
             />
           </Tooltip>
+
           <span style={{ fontSize: 12 }}>
             {selectedTask ? `#${String(selectedTask.id)}` : '--'}
           </span>
+
           <Tooltip title="Next (↓)">
             <Button
               type="text"
@@ -98,6 +98,7 @@ const EditorToolbar: React.FC<Props> = observer(
               onClick={() => workspaceStore.selectNext()}
             />
           </Tooltip>
+
           {!isNarrow && (
             <Tooltip title="Context panel">
               <Button

@@ -122,6 +122,14 @@ export interface ProjectMember {
   role: RoleProject;
 }
 
+// --- Presence ---
+
+export interface PresenceUser {
+  id: number;
+  name: string;
+  task_id: number | null;
+}
+
 // --- Project role (from my-role endpoint) ---
 
 export interface ProjectRoleInfo {

@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { authStore } from '../store/authStore';
-
-interface PresenceUser {
-  id: number;
-  name: string;
-  task_id: number | null;
-}
+import type { PresenceUser } from '../types/api';
 
 interface PresenceState {
   users: PresenceUser[];
