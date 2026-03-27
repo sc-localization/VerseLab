@@ -22,7 +22,12 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql+asyncpg://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@db:5432/verselab_db
-      SECRET_KEY: ${SECRET_KEY:-dev-secret-key-not-for-production}
+      SECRET_KEY: ${SECRET_KEY}
+      API_V1_STR: ${API_V1_STR:-/api/v1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-}
+      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-60/minute}
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10/minute}
     expose:
       - "8000"
     healthcheck:
@@ -33,7 +38,11 @@ services:
       retries: 3
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_URL=${VITE_API_URL:-}
+        - VITE_WS_URL=${VITE_WS_URL:-}
     restart: unless-stopped
     depends_on:
       backend:

@@ -11,14 +11,13 @@ from .config import settings
 from .database import engine, Base
 from .exceptions import AppError, app_error_handler
 from .logging_config import setup_logging, get_logger
+from .limiter import limiter
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from .routers import auth, projects, tasks, users, annotations, comments, audit, stats, notifications, invitations, glossary, ws
 
 setup_logging()
 logger = get_logger("verselab")
-
-limiter = Limiter(key_func=get_remote_address, default_limits=[settings.RATE_LIMIT_DEFAULT])
 
 
 @asynccontextmanager
@@ -53,17 +52,17 @@ app.add_middleware(
 )
 
 # --- API v1 routes ---
-app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
-app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(projects.router, prefix="/api/v1/projects", tags=["Projects"])
-app.include_router(tasks.router, prefix="/api/v1/tasks", tags=["Tasks"])
-app.include_router(annotations.router, prefix="/api/v1", tags=["Annotations"])
-app.include_router(comments.router, prefix="/api/v1", tags=["Comments"])
-app.include_router(audit.router, prefix="/api/v1", tags=["Audit"])
-app.include_router(stats.router, prefix="/api/v1", tags=["Stats"])
-app.include_router(notifications.router, prefix="/api/v1", tags=["Notifications"])
-app.include_router(invitations.router, prefix="/api/v1", tags=["Invitations"])
-app.include_router(glossary.router, prefix="/api/v1", tags=["Glossary"])
+app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Auth"])
+app.include_router(users.router, prefix=f"{settings.API_V1_STR}/users", tags=["Users"])
+app.include_router(projects.router, prefix=f"{settings.API_V1_STR}/projects", tags=["Projects"])
+app.include_router(tasks.router, prefix=f"{settings.API_V1_STR}/tasks", tags=["Tasks"])
+app.include_router(annotations.router, prefix=settings.API_V1_STR, tags=["Annotations"])
+app.include_router(comments.router, prefix=settings.API_V1_STR, tags=["Comments"])
+app.include_router(audit.router, prefix=settings.API_V1_STR, tags=["Audit"])
+app.include_router(stats.router, prefix=settings.API_V1_STR, tags=["Stats"])
+app.include_router(notifications.router, prefix=settings.API_V1_STR, tags=["Notifications"])
+app.include_router(invitations.router, prefix=settings.API_V1_STR, tags=["Invitations"])
+app.include_router(glossary.router, prefix=settings.API_V1_STR, tags=["Glossary"])
 
 
 

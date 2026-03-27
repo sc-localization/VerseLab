@@ -29,9 +29,20 @@ export function usePresence(projectId: string | undefined): PresenceState & {
     if (!projectId || !authStore.user) return;
 
     const currentUser = authStore.user;
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
-    const ws = new WebSocket(`${protocol}//${host}/ws/projects/${projectId}`);
+
+    // Use VITE_WS_URL if set, otherwise construct from current location
+    let wsUrl = import.meta.env.VITE_WS_URL as string | undefined;
+    if (!wsUrl) {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.host;
+      wsUrl = `${protocol}//${host}/ws/projects/${projectId}`;
+    } else {
+      // If VITE_WS_URL is set, ensure it includes the project path
+      wsUrl = wsUrl.endsWith('/') ? wsUrl : `${wsUrl}/`;
+      wsUrl = `${wsUrl}projects/${projectId}`;
+    }
+
+    const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.onopen = () => {

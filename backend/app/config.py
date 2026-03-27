@@ -13,6 +13,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # API Versioning
+    API_V1_STR: str = "/api/v1"
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/verselab_db"
 

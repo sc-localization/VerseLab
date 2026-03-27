@@ -9,6 +9,7 @@ from typing import Annotated
 from .. import schemas, models, security, database
 from ..config import settings, validate_password
 from ..middleware.audit import log_audit
+from ..limiter import limiter
 
 router = APIRouter()
 
@@ -43,7 +44,9 @@ async def verify_invitation(
 
 
 @router.post("/setup", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def setup(
+    request: Request,
     data: schemas.SetupCreate,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
@@ -80,7 +83,9 @@ async def setup(
 
 
 @router.post("/register", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def register(
+    request: Request,
     data: schemas.UserCreateWithToken,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
@@ -133,7 +138,9 @@ async def register(
 
 
 @router.post("/login", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def login(
+    request: Request,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
