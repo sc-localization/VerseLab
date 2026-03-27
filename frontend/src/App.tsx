@@ -16,10 +16,47 @@ const queryClient = new QueryClient({
 
 const App: React.FC = observer(function App() {
   const isDarkTheme = themeStore.mode === 'dark';
-  const algorithm = isDarkTheme
-    ? antTheme.darkAlgorithm
-    : antTheme.defaultAlgorithm;
-  const dt = antTheme.getDesignToken({ algorithm });
+  const { defaultAlgorithm, darkAlgorithm, getDesignToken } = antTheme;
+
+  const algorithm = isDarkTheme ? darkAlgorithm : defaultAlgorithm;
+
+  // Define theme tokens for grayscale look with centralized accents
+  const themeConfig = {
+    algorithm,
+    token: {
+      // Base colors (Grayscale)
+      colorPrimary: isDarkTheme ? '#3a3a3a' : '#3a3a3a',
+      colorLink: isDarkTheme ? '#3a3a3a' : '#3a3a3a',
+
+      // Accent colors (Centralized here)
+      // These will affect all components using color="blue", color="magenta", etc.
+      blue: '#1677ff',
+      magenta: '#eb2f96',
+      green: '#52c41a',
+      red: '#ff4d4f',
+      orange: '#faad14',
+
+      // Semantic colors
+      colorInfo: '#1677ff',
+      colorSuccess: '#52c41a',
+      colorWarning: '#faad14',
+      colorError: '#ff4d4f',
+
+      borderRadius: 4,
+      motion: false,
+    },
+    components: {
+      Layout: {
+        headerBg: isDarkTheme ? '#141414' : '#ffffff',
+      },
+      // You can also fine-tune specific components here
+      Tag: {
+        borderRadiusSM: 2,
+      },
+    },
+  };
+
+  const dt = getDesignToken(themeConfig);
 
   useEffect(() => {
     document.body.style.backgroundColor = dt.colorBgLayout;
@@ -27,17 +64,7 @@ const App: React.FC = observer(function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider
-        theme={{
-          algorithm,
-          components: {
-            Layout: {
-              headerBg: dt.colorBgContainer,
-              bodyBg: dt.colorBgLayout,
-            },
-          },
-        }}
-      >
+      <ConfigProvider theme={themeConfig}>
         <AntApp notification={{ placement: 'topRight' }}>
           <ErrorBoundary>
             <RouterProvider router={router} />
