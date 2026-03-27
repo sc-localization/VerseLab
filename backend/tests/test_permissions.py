@@ -381,47 +381,6 @@ async def test_cannot_remove_self_from_project(
     assert res.status_code == 400
 
 
-# ===== Global role management =====
-
-
-@pytest.mark.asyncio
-async def test_admin_can_change_user_to_admin(client: AsyncClient, admin_user, member_user):
-    res = await client.patch(
-        f"/api/v1/users/{member_user.id}/role",
-        json={"role": "ADMIN"},
-        headers=auth_headers(admin_user),
-    )
-    assert res.status_code == 200
-
-
-@pytest.mark.asyncio
-async def test_admin_cannot_demote_another_admin(client: AsyncClient, db_session, admin_user, member_user):
-    """Cannot change role of another admin."""
-    member_user.role = models.GlobalRole.ADMIN
-    await db_session.commit()
-
-    res = await client.patch(
-        f"/api/v1/users/{member_user.id}/role",
-        json={"role": "USER"},
-        headers=auth_headers(admin_user),
-    )
-    assert res.status_code == 403
-
-    # Restore
-    member_user.role = models.GlobalRole.USER
-    await db_session.commit()
-
-
-@pytest.mark.asyncio
-async def test_cannot_change_own_global_role(client: AsyncClient, admin_user):
-    res = await client.patch(
-        f"/api/v1/users/{admin_user.id}/role",
-        json={"role": "USER"},
-        headers=auth_headers(admin_user),
-    )
-    assert res.status_code == 400
-
-
 # ===== My-role endpoint =====
 
 

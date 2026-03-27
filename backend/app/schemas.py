@@ -4,10 +4,9 @@ from typing import Optional
 from .models import RoleProject, AnnotationStatus, GlobalRole, ImportStatus
 
 
-
-
 class UserCreateWithToken(BaseModel):
     """Registration via invitation token."""
+
     email: EmailStr
     password: str
     full_name: str
@@ -16,11 +15,10 @@ class UserCreateWithToken(BaseModel):
 
 class SetupCreate(BaseModel):
     """First user (admin) setup — creates user with role=ADMIN."""
+
     email: EmailStr
     password: str
     full_name: str
-
-
 
 
 class TokenPairResponse(BaseModel):
@@ -53,14 +51,13 @@ class ProjectResponse(BaseModel):
 
 class ProjectListResponse(ProjectResponse):
     """ProjectResponse + caller's role in the project (None for admins without membership)."""
+
     my_role: Optional[str] = None
 
 
 class ProjectUpdate(BaseModel):
     name: Optional[str] = None
     config: Optional[dict] = None
-
-
 
 
 class TaskResponse(BaseModel):
@@ -83,6 +80,7 @@ class UserResponse(BaseModel):
 
 
 # --- Annotation schemas ---
+
 
 class AnnotationResponse(BaseModel):
     id: int
@@ -110,6 +108,7 @@ class AnnotationReview(BaseModel):
 
 # --- Vote schemas ---
 
+
 class VoteCreate(BaseModel):
     value: int  # +1 or -1
 
@@ -125,6 +124,7 @@ class VoteResponse(BaseModel):
 
 
 # --- Invitation schemas ---
+
 
 class InvitationVerify(BaseModel):
     email: EmailStr
@@ -148,6 +148,7 @@ class InvitationResponse(BaseModel):
 
 # --- Member role update ---
 
+
 class ProjectMemberAdd(BaseModel):
     user_id: int
     role: RoleProject = RoleProject.EDITOR
@@ -169,12 +170,14 @@ class ProjectMemberResponse(BaseModel):
 
 # --- User update ---
 
+
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     password: Optional[str] = None
 
 
 # --- Task list with stats ---
+
 
 class TaskListItem(BaseModel):
     id: int
@@ -193,6 +196,7 @@ class TaskListResponse(BaseModel):
 
 
 # --- Annotation list item ---
+
 
 class AnnotationListItem(BaseModel):
     id: int
@@ -213,6 +217,7 @@ class AnnotationListItem(BaseModel):
 
 
 # --- Comment schemas ---
+
 
 class CommentCreate(BaseModel):
     text: str
@@ -235,6 +240,7 @@ class CommentResponse(BaseModel):
 
 # --- AuditLog schemas ---
 
+
 class AuditLogResponse(BaseModel):
     id: int
     user_id: Optional[int] = None
@@ -255,6 +261,7 @@ class AuditLogListResponse(BaseModel):
 
 
 # --- Notification schemas ---
+
 
 class NotificationResponse(BaseModel):
     id: int
@@ -277,6 +284,7 @@ class NotificationListResponse(BaseModel):
 
 
 # --- Stats schemas ---
+
 
 class ProjectStatsResponse(BaseModel):
     total_tasks: int
@@ -307,6 +315,7 @@ class OverviewStatsResponse(BaseModel):
 
 # --- User list for admin ---
 
+
 class UserProjectAssignment(BaseModel):
     project_id: int
     project_name: str
@@ -330,6 +339,7 @@ class UserListItemWithProjects(UserListItem):
 
 
 # --- Glossary schemas ---
+
 
 class GlossaryTermCreate(BaseModel):
     source_term: str
@@ -355,17 +365,12 @@ class GlossaryTermResponse(BaseModel):
         from_attributes = True
 
 
-# --- Global role update ---
-
-class UserRoleUpdate(BaseModel):
-    role: GlobalRole
-
-
 class ProjectRoleResponse(BaseModel):
     role: str
 
 
 # --- Pending import schemas ---
+
 
 class PendingImportResponse(BaseModel):
     id: int

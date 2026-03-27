@@ -119,17 +119,6 @@ const MembersManagement: React.FC = observer(() => {
       notification.error({ message: 'Failed to update user status' }),
   });
 
-  const changeGlobalRole = useMutation({
-    mutationFn: (vars: { userId: number; role: GlobalRole }) =>
-      api.patch(`/users/${String(vars.userId)}/role`, { role: vars.role }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['users'] });
-      notification.success({ message: 'Global role updated' });
-    },
-    onError: () =>
-      notification.error({ message: 'Failed to update global role' }),
-  });
-
   const openAddToProject = (user: UserListItemWithProjects) => {
     setSelectedUser(user);
     setModalOpen(true);
@@ -253,36 +242,9 @@ const MembersManagement: React.FC = observer(() => {
             title: 'Role',
             dataIndex: 'role',
             width: 160,
-            render: (_value: GlobalRole, record: UserListItemWithProjects) =>
-              record.role === GlobalRoles.ADMIN ? (
-                <Tag color={ROLE_COLOR[record.role]}>{record.role}</Tag>
-              ) : (
-                <Select
-                  size="small"
-                  value={record.role}
-                  onChange={(value: GlobalRole) =>
-                    changeGlobalRole.mutate({
-                      userId: record.id,
-                      role: value,
-                    })
-                  }
-                  style={{ width: 130 }}
-                  options={[
-                    {
-                      value: 'ADMIN',
-                      label: (
-                        <Tag color="blue" style={{ margin: 0 }}>
-                          ADMIN
-                        </Tag>
-                      ),
-                    },
-                    {
-                      value: 'USER',
-                      label: <Tag style={{ margin: 0 }}>USER</Tag>,
-                    },
-                  ]}
-                />
-              ),
+            render: (_value: GlobalRole, record: UserListItemWithProjects) => (
+              <Tag color={ROLE_COLOR[record.role]}>{record.role}</Tag>
+            ),
           },
           {
             title: 'Projects',
@@ -302,13 +264,21 @@ const MembersManagement: React.FC = observer(() => {
             dataIndex: 'is_active',
             width: 100,
             render: (_value: boolean, record: UserListItemWithProjects) => (
-              <Switch
-                checked={record.is_active}
-                checkedChildren="Active"
-                unCheckedChildren="Inactive"
-                onChange={() => toggleActive.mutate(record.id)}
-                disabled={record.role === GlobalRoles.ADMIN}
-              />
+              <Tooltip
+                title={
+                  record.role === GlobalRoles.ADMIN
+                    ? 'Cannot deactivate admins'
+                    : ''
+                }
+              >
+                <Switch
+                  checked={record.is_active}
+                  checkedChildren="Active"
+                  unCheckedChildren="Inactive"
+                  onChange={() => toggleActive.mutate(record.id)}
+                  disabled={record.role === GlobalRoles.ADMIN}
+                />
+              </Tooltip>
             ),
           },
           {
