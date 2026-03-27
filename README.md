@@ -34,6 +34,8 @@ cd frontend && npm install && npm run dev
 
 ### Production (VPS / remote server)
 
+The production setup uses a "Single Source of Truth" architecture. All configuration for Database, Backend, and Frontend is managed through a single `.env` file in the project root.
+
 ```bash
 # 1. Clone the repo
 git clone <repo-url> && cd VerseLab
@@ -45,32 +47,23 @@ cp .env.example .env
 nano .env
 ```
 
-**.env contents:**
+**Key Production Variables in root `.env`:**
 
-```env
-DB_PASSWORD=your-strong-database-password
-SECRET_KEY=generate-with-python-see-below
-```
-
-Generate a secret key:
-
-```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(64))"
-```
+| Variable | Description |
+|----------|-------------|
+| `API_V1_STR` | **API Version Contract.** Defines the prefix for all routes (e.g., `/api/v1`). Synced across both services. |
+| `DB_PASSWORD` | Strong password for PostgreSQL. |
+| `SECRET_KEY` | JWT signing key (generate with: `python3 -c "import secrets; print(secrets.token_urlsafe(64))"`) |
+| `CORS_ORIGINS` | Set to your domain (e.g., `https://verselab.io`) to restrict API access. |
+| `VITE_API_URL` | Set to `${API_V1_STR}` to ensure the frontend matches the backend version. |
 
 ```bash
-# 4. Build and start all services (first time)
+# 4. Build and start all services
+# Note: Changing VITE_* variables requires a rebuild:
 docker compose up -d --build
-
-# Restart after code changes (rebuild without recreating network)
-docker compose build && docker compose up -d
-
-# Stop / start without destroying network
-docker compose stop
-docker compose start
 ```
 
-The app will be available at `http://<your-server-ip>` (port 80).
+The app will be available at `http://<your-server-ip>` (port 80). Nginx handles the routing and security headers.
 
 ### Accessing from other machines
 
