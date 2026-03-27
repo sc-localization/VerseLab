@@ -34,7 +34,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="VerseLab API",
     description="Backend for VerseLab",
-    version="0.3.0",
+    version="0.1.0",
     lifespan=lifespan,
     redirect_slashes=False,
 )
