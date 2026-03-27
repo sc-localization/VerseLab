@@ -1,6 +1,5 @@
 import React from 'react';
 import { Typography, Card, Row, Col, Statistic, theme } from 'antd';
-import { motion } from 'framer-motion';
 import { observer } from 'mobx-react-lite';
 import { authStore } from '../../store/authStore';
 import type { OverviewStats, ProjectStats } from '../../types/api';
@@ -53,31 +52,25 @@ const StatsCards: React.FC<Props> = observer(
 
     return (
       <Row gutter={[16, 16]}>
-        {stats.map((stat, i) => (
+        {stats.map((stat) => (
           <Col xs={12} sm={6} key={stat.title}>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
+            <Card
+              style={{
+                border: 'none',
+                borderRadius: 16,
+              }}
+              styles={{ body: { padding: '20px 24px' } }}
             >
-              <Card
-                style={{
-                  border: 'none',
-                  borderRadius: 16,
-                }}
-                styles={{ body: { padding: '20px 24px' } }}
-              >
-                <Statistic
-                  title={
-                    <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                      {stat.title}
-                    </Typography.Text>
-                  }
-                  value={stat.value}
-                  styles={{ content: { fontWeight: 700 } }}
-                />
-              </Card>
-            </motion.div>
+              <Statistic
+                title={
+                  <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+                    {stat.title}
+                  </Typography.Text>
+                }
+                value={stat.value}
+                styles={{ content: { fontWeight: 700 } }}
+              />
+            </Card>
           </Col>
         ))}
       </Row>

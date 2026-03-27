@@ -10,7 +10,6 @@ import {
   DeleteOutlined,
   SearchOutlined,
 } from '@ant-design/icons';
-import { motion } from 'framer-motion';
 import type {
   NEREntity,
   NERAnnotationResult,
@@ -321,10 +320,9 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
             const color =
               LABEL_COLORS[activeEntity.label] || themeToken.colorPrimary;
             return (
-              <motion.span
+              // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+              <span
                 key={`${String(i)}-${activeEntity.label}`}
-                initial={{ scale: 0.95 }}
-                animate={{ scale: 1 }}
                 style={{
                   backgroundColor: `${color}20`,
                   padding: '2px 4px',
@@ -349,7 +347,7 @@ const NEREditor: React.FC<Props> = observer(({ task, config, onSubmit }) => {
                 >
                   {activeEntity.label}
                 </sub>
-              </motion.span>
+              </span>
             );
           }
 

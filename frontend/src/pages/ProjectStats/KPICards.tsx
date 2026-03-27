@@ -7,7 +7,6 @@ import {
   ClockCircleOutlined,
   FileTextOutlined,
 } from '@ant-design/icons';
-import { motion } from 'framer-motion';
 import type { ProjectStats } from '../../types/api';
 
 interface Props {
@@ -46,22 +45,16 @@ const KPICards: React.FC<Props> = observer(({ stats }) => {
 
   return (
     <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-      {kpis.map((kpi, i) => (
+      {kpis.map((kpi) => (
         <Col xs={12} sm={6} key={kpi.title}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1 }}
-          >
-            <Card>
-              <Statistic
-                title={kpi.title}
-                value={kpi.value}
-                prefix={<span style={{ color: kpi.color }}>{kpi.icon}</span>}
-                styles={{ content: { fontWeight: 700 } }}
-              />
-            </Card>
-          </motion.div>
+          <Card>
+            <Statistic
+              title={kpi.title}
+              value={kpi.value}
+              prefix={<span style={{ color: kpi.color }}>{kpi.icon}</span>}
+              styles={{ content: { fontWeight: 700 } }}
+            />
+          </Card>
         </Col>
       ))}
     </Row>
