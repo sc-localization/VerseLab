@@ -8,8 +8,10 @@ Thank you for considering contributing to VerseLab! Before opening an issue, ple
 ## How to Contribute
 
 1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feat/my-feature`
-3. **Install dependencies:**
+2. **Clone** your fork: `git clone https://github.com/your-username/VerseLab.git && cd VerseLab`
+3. **Create** a feature branch: `git checkout -b feat/my-feature`
+4. **Install dependencies:**
+
    ```bash
    # Backend
    cd backend && uv sync
@@ -17,8 +19,18 @@ Thank you for considering contributing to VerseLab! Before opening an issue, ple
    # Frontend
    cd frontend && npm install
    ```
-4. **Make your changes** and test them locally
-5. **Submit a pull request** with a clear description of what you changed and why
+
+5. **Make your changes** and test them locally
+
+6. **Format and lint** your code to ensure it follows the project style:
+   ```bash
+   # Frontend
+   cd frontend && npm run format && npm run lint
+   ```
+
+7. **Commit** your changes using the conventional commit format (see below).
+
+8. **Submit a pull request** with a clear description of what you changed and why
 
 ## Commit Messages
 
@@ -31,7 +43,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 Allowed types:
 
 | Type       | Description                          |
-|------------|--------------------------------------|
+| ---------- | ------------------------------------ |
 | `feat`     | New feature                          |
 | `fix`      | Bug fix                              |
 | `refactor` | Code change (no new feature or fix)  |
@@ -58,7 +70,6 @@ cd backend && uv run pytest
 
 ## Guidelines
 
-- All communication is in **English**
 - Keep pull requests focused — one feature or fix per PR
 - Add tests for new backend functionality when possible
 - Ensure `tsc --noEmit` passes before submitting frontend changes
