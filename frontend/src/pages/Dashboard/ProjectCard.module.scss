@@ -1,0 +1,12 @@
+@use '../../styles/variables' as *;
+
+.projectCard {
+  border-radius: 16px !important;
+  overflow: hidden;
+
+  :global(.ant-card-actions) {
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+    overflow: hidden;
+  }
+}

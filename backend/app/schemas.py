@@ -1,17 +1,12 @@
 from datetime import datetime
 from pydantic import BaseModel, EmailStr
 from typing import Optional
-from .models import RoleProject, AnnotationStatus
-
-
-class UserCreate(BaseModel):
-    email: EmailStr
-    password: str
-    full_name: str
+from .models import RoleProject, AnnotationStatus, GlobalRole, ImportStatus
 
 
 class UserCreateWithToken(BaseModel):
     """Registration via invitation token."""
+
     email: EmailStr
     password: str
     full_name: str
@@ -19,15 +14,11 @@ class UserCreateWithToken(BaseModel):
 
 
 class SetupCreate(BaseModel):
-    """First user (admin) setup — creates user with is_admin=True."""
+    """First user (admin) setup — creates user with role=ADMIN."""
+
     email: EmailStr
     password: str
     full_name: str
-
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
 
 
 class TokenPairResponse(BaseModel):
@@ -43,12 +34,14 @@ class RefreshTokenRequest(BaseModel):
 class ProjectCreate(BaseModel):
     name: str
     type: str  # "NER" or "TRANSLATION"
+    config: Optional[dict] = None
 
 
 class ProjectResponse(BaseModel):
     id: int
     name: str
     type: str
+    config: Optional[dict] = None
     created_by: int
     created_at: datetime
 
@@ -56,13 +49,15 @@ class ProjectResponse(BaseModel):
         from_attributes = True
 
 
+class ProjectListResponse(ProjectResponse):
+    """ProjectResponse + caller's role in the project (None for admins without membership)."""
+
+    my_role: Optional[str] = None
+
+
 class ProjectUpdate(BaseModel):
     name: Optional[str] = None
     config: Optional[dict] = None
-
-
-class TaskCreate(BaseModel):
-    data: dict
 
 
 class TaskResponse(BaseModel):
@@ -78,13 +73,14 @@ class UserResponse(BaseModel):
     id: int
     email: str
     full_name: Optional[str]
-    is_admin: bool = False
+    role: GlobalRole = GlobalRole.USER
 
     class Config:
         from_attributes = True
 
 
 # --- Annotation schemas ---
+
 
 class AnnotationResponse(BaseModel):
     id: int
@@ -112,6 +108,7 @@ class AnnotationReview(BaseModel):
 
 # --- Vote schemas ---
 
+
 class VoteCreate(BaseModel):
     value: int  # +1 or -1
 
@@ -127,6 +124,12 @@ class VoteResponse(BaseModel):
 
 
 # --- Invitation schemas ---
+
+
+class InvitationVerify(BaseModel):
+    email: EmailStr
+    is_valid: bool
+
 
 class InvitationCreate(BaseModel):
     email: EmailStr
@@ -145,9 +148,14 @@ class InvitationResponse(BaseModel):
 
 # --- Member role update ---
 
+
 class ProjectMemberAdd(BaseModel):
     user_id: int
-    role: RoleProject = RoleProject.MEMBER
+    role: RoleProject = RoleProject.EDITOR
+
+
+class ProjectMemberUpdate(BaseModel):
+    role: RoleProject
 
 
 class ProjectMemberResponse(BaseModel):
@@ -162,12 +170,14 @@ class ProjectMemberResponse(BaseModel):
 
 # --- User update ---
 
+
 class UserUpdate(BaseModel):
     full_name: Optional[str] = None
     password: Optional[str] = None
 
 
 # --- Task list with stats ---
+
 
 class TaskListItem(BaseModel):
     id: int
@@ -186,6 +196,7 @@ class TaskListResponse(BaseModel):
 
 
 # --- Annotation list item ---
+
 
 class AnnotationListItem(BaseModel):
     id: int
@@ -206,6 +217,7 @@ class AnnotationListItem(BaseModel):
 
 
 # --- Comment schemas ---
+
 
 class CommentCreate(BaseModel):
     text: str
@@ -228,6 +240,7 @@ class CommentResponse(BaseModel):
 
 # --- AuditLog schemas ---
 
+
 class AuditLogResponse(BaseModel):
     id: int
     user_id: Optional[int] = None
@@ -248,6 +261,7 @@ class AuditLogListResponse(BaseModel):
 
 
 # --- Notification schemas ---
+
 
 class NotificationResponse(BaseModel):
     id: int
@@ -270,6 +284,7 @@ class NotificationListResponse(BaseModel):
 
 
 # --- Stats schemas ---
+
 
 class ProjectStatsResponse(BaseModel):
     total_tasks: int
@@ -300,11 +315,18 @@ class OverviewStatsResponse(BaseModel):
 
 # --- User list for admin ---
 
+
+class UserProjectAssignment(BaseModel):
+    project_id: int
+    project_name: str
+    role: RoleProject
+
+
 class UserListItem(BaseModel):
     id: int
     email: str
     full_name: Optional[str] = None
-    is_admin: bool
+    role: GlobalRole
     is_active: bool
     created_at: datetime
 
@@ -312,7 +334,12 @@ class UserListItem(BaseModel):
         from_attributes = True
 
 
+class UserListItemWithProjects(UserListItem):
+    project_assignments: list[UserProjectAssignment] = []
+
+
 # --- Glossary schemas ---
+
 
 class GlossaryTermCreate(BaseModel):
     source_term: str
@@ -336,3 +363,32 @@ class GlossaryTermResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ProjectRoleResponse(BaseModel):
+    role: str
+
+
+# --- Pending import schemas ---
+
+
+class PendingImportResponse(BaseModel):
+    id: int
+    project_id: int
+    project_name: Optional[str] = None
+    uploaded_by: int
+    uploader_email: Optional[str] = None
+    filename: str
+    replace_existing: bool
+    status: ImportStatus
+    task_count: int
+    review_note: Optional[str] = None
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class PendingImportReview(BaseModel):
+    status: ImportStatus
+    review_note: Optional[str] = None

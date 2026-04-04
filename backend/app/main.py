@@ -11,6 +11,7 @@ from .config import settings
 from .database import engine, Base
 from .exceptions import AppError, app_error_handler
 from .logging_config import setup_logging, get_logger
+from .limiter import limiter
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from .routers import auth, projects, tasks, users, annotations, comments, audit, stats, notifications, invitations, glossary, ws
@@ -18,14 +19,13 @@ from .routers import auth, projects, tasks, users, annotations, comments, audit,
 setup_logging()
 logger = get_logger("verselab")
 
-limiter = Limiter(key_func=get_remote_address, default_limits=[settings.RATE_LIMIT_DEFAULT])
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("starting_up")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
     yield
     logger.info("shutting_down")
 
@@ -33,8 +33,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="VerseLab API",
     description="Backend for VerseLab",
-    version="0.3.0",
+    version="0.1.0",
     lifespan=lifespan,
+    redirect_slashes=False,
 )
 
 app.state.limiter = limiter
@@ -43,37 +44,27 @@ app.add_exception_handler(AppError, app_error_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=settings.CORS_ORIGINS or [],
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX if not settings.CORS_ORIGINS else None,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 # --- API v1 routes ---
-app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
-app.include_router(users.router, prefix="/api/v1/users", tags=["Users"])
-app.include_router(projects.router, prefix="/api/v1/projects", tags=["Projects"])
-app.include_router(tasks.router, prefix="/api/v1/tasks", tags=["Tasks"])
-app.include_router(annotations.router, prefix="/api/v1", tags=["Annotations"])
-app.include_router(comments.router, prefix="/api/v1", tags=["Comments"])
-app.include_router(audit.router, prefix="/api/v1", tags=["Audit"])
-app.include_router(stats.router, prefix="/api/v1", tags=["Stats"])
-app.include_router(notifications.router, prefix="/api/v1", tags=["Notifications"])
-app.include_router(invitations.router, prefix="/api/v1", tags=["Invitations"])
-app.include_router(glossary.router, prefix="/api/v1", tags=["Glossary"])
+app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Auth"])
+app.include_router(users.router, prefix=f"{settings.API_V1_STR}/users", tags=["Users"])
+app.include_router(projects.router, prefix=f"{settings.API_V1_STR}/projects", tags=["Projects"])
+app.include_router(tasks.router, prefix=f"{settings.API_V1_STR}/tasks", tags=["Tasks"])
+app.include_router(annotations.router, prefix=settings.API_V1_STR, tags=["Annotations"])
+app.include_router(comments.router, prefix=settings.API_V1_STR, tags=["Comments"])
+app.include_router(audit.router, prefix=settings.API_V1_STR, tags=["Audit"])
+app.include_router(stats.router, prefix=settings.API_V1_STR, tags=["Stats"])
+app.include_router(notifications.router, prefix=settings.API_V1_STR, tags=["Notifications"])
+app.include_router(invitations.router, prefix=settings.API_V1_STR, tags=["Invitations"])
+app.include_router(glossary.router, prefix=settings.API_V1_STR, tags=["Glossary"])
 
-# --- Legacy route compatibility (will be removed in future) ---
-app.include_router(auth.router, prefix="/auth", tags=["Auth (legacy)"], include_in_schema=False)
-app.include_router(users.router, prefix="/users", tags=["Users (legacy)"], include_in_schema=False)
-app.include_router(projects.router, prefix="/projects", tags=["Projects (legacy)"], include_in_schema=False)
-app.include_router(tasks.router, prefix="/tasks", tags=["Tasks (legacy)"], include_in_schema=False)
-app.include_router(annotations.router, prefix="/api", tags=["Annotations (legacy)"], include_in_schema=False)
-app.include_router(comments.router, prefix="/api", tags=["Comments (legacy)"], include_in_schema=False)
-app.include_router(audit.router, prefix="/api", tags=["Audit (legacy)"], include_in_schema=False)
-app.include_router(stats.router, prefix="/api", tags=["Stats (legacy)"], include_in_schema=False)
-app.include_router(notifications.router, prefix="/api", tags=["Notifications (legacy)"], include_in_schema=False)
-app.include_router(invitations.router, prefix="/api", tags=["Invitations (legacy)"], include_in_schema=False)
-app.include_router(glossary.router, prefix="/api", tags=["Glossary (legacy)"], include_in_schema=False)
+
 
 
 # WebSocket (no prefix versioning)

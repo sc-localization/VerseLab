@@ -1,0 +1,24 @@
+@use '../../styles/variables' as *;
+
+.header {
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: $header-height;
+  line-height: $header-height;
+  position: sticky;
+  top: 0;
+  z-index: 99;
+}
+
+.headerMinimal {
+  padding: 0 24px;
+  height: $header-height;
+  line-height: $header-height;
+}
+
+.inboxList {
+  max-height: 360px;
+  overflow: auto;
+}

@@ -2,11 +2,29 @@
 // Must match backend Pydantic schemas exactly.
 
 import type { AxiosError } from 'axios';
+import type {
+  GlobalRole,
+  RoleProject,
+  ProjectType,
+  AnnotationStatus,
+  ImportStatus,
+  VoteValue,
+  NotificationType,
+  NotificationResourceType,
+  AuditAction,
+  AuditResourceType,
+} from '.';
+import { ProjectTypes } from '.';
 
-// Enums matching backend
-export type RoleProject = 'MANAGER' | 'MEMBER';
-export type ProjectType = 'NER' | 'TRANSLATION';
-export type AnnotationStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+// Re-export enums for consumers that import from api.ts
+export type {
+  GlobalRole,
+  RoleProject,
+  ProjectType,
+  AnnotationStatus,
+  ImportStatus,
+  VoteValue,
+};
 
 // --- Auth ---
 
@@ -26,7 +44,7 @@ export interface UserProfile {
   id: number;
   email: string;
   full_name: string | null;
-  is_admin: boolean;
+  role: GlobalRole;
 }
 
 // --- Project ---
@@ -45,6 +63,7 @@ export interface Project {
   created_by: number;
   config: ProjectConfig;
   created_at: string;
+  my_role?: RoleProject | null;
 }
 
 // --- Task ---
@@ -78,9 +97,6 @@ export interface NEREntity {
 
 export type NERAnnotationResult = NEREntity[];
 export type TranslationAnnotationResult = Record<string, string>;
-export type AnnotationResult =
-  | NERAnnotationResult
-  | TranslationAnnotationResult;
 
 // --- Invitation ---
 
@@ -92,6 +108,11 @@ export interface Invitation {
   used_by: number | null;
 }
 
+export interface InvitationVerifyResponse {
+  email: string;
+  is_valid: boolean;
+}
+
 // --- Project Member ---
 
 export interface ProjectMember {
@@ -99,6 +120,20 @@ export interface ProjectMember {
   email: string;
   full_name: string | null;
   role: RoleProject;
+}
+
+// --- Presence ---
+
+export interface PresenceUser {
+  id: number;
+  name: string;
+  task_id: number | null;
+}
+
+// --- Project role (from my-role endpoint) ---
+
+export interface ProjectRoleInfo {
+  role: RoleProject | GlobalRole;
 }
 
 // --- Task list item ---
@@ -124,7 +159,7 @@ export interface AnnotationListItem {
   user_id: number;
   user_email: string;
   user_full_name: string | null;
-  result: Record<string, unknown>;
+  result: NERAnnotationResult | TranslationAnnotationResult;
   status: AnnotationStatus;
   review_note: string | null;
   is_final: boolean;
@@ -140,7 +175,7 @@ export interface TaskAnnotation {
   user_id: number;
   user_email: string;
   user_full_name: string | null;
-  result: Record<string, unknown>;
+  result: NERAnnotationResult | TranslationAnnotationResult;
   status: AnnotationStatus;
   review_note: string | null;
   is_final: boolean;
@@ -148,7 +183,7 @@ export interface TaskAnnotation {
   updated_at: string;
   votes_up: number;
   votes_down: number;
-  user_vote: number | null;
+  user_vote: VoteValue | null;
 }
 
 export interface AnnotationListResponse {
@@ -175,8 +210,8 @@ export interface AuditLogItem {
   id: number;
   user_id: number | null;
   user_email: string | null;
-  action: string;
-  resource_type: string;
+  action: AuditAction;
+  resource_type: AuditResourceType;
   resource_id: number | null;
   details: Record<string, unknown> | null;
   created_at: string;
@@ -191,10 +226,10 @@ export interface AuditLogListResponse {
 
 export interface Notification {
   id: number;
-  type: string;
+  type: NotificationType;
   title: string;
   message: string;
-  resource_type: string | null;
+  resource_type: NotificationResourceType | null;
   resource_id: number | null;
   is_read: boolean;
   created_at: string;
@@ -237,13 +272,37 @@ export interface OverviewStats {
 
 // --- User list (admin) ---
 
+export interface UserProjectAssignment {
+  project_id: number;
+  project_name: string;
+  role: RoleProject;
+}
+
 export interface UserListItem {
   id: number;
   email: string;
   full_name: string | null;
-  is_admin: boolean;
+  role: GlobalRole;
   is_active: boolean;
   created_at: string;
+}
+
+export interface PendingImport {
+  id: number;
+  project_id: number;
+  project_name: string | null;
+  uploaded_by: number;
+  uploader_email: string | null;
+  filename: string;
+  replace_existing: boolean;
+  status: ImportStatus;
+  task_count: number;
+  review_note: string | null;
+  created_at: string;
+}
+
+export interface UserListItemWithProjects extends UserListItem {
+  project_assignments: UserProjectAssignment[];
 }
 
 // --- Glossary ---
@@ -268,8 +327,26 @@ export function isAxiosError(e: unknown): e is AxiosError<ApiErrorDetail> {
     typeof e === 'object' &&
     e !== null &&
     'isAxiosError' in e &&
-    (e as AxiosError).isAxiosError === true
+    (e as AxiosError).isAxiosError
   );
+}
+
+// --- TaskData type guards ---
+
+export function isNERTaskData(data: TaskData): data is NERTaskData {
+  return 'text' in data;
+}
+
+export function isTranslationTaskData(
+  data: TaskData
+): data is TranslationTaskData {
+  return 'source' in data;
+}
+
+export function getTaskText(data: TaskData): string {
+  if (isNERTaskData(data)) return data.text;
+  if (isTranslationTaskData(data)) return data.source;
+  return '';
 }
 
 // --- Type guards ---
@@ -294,6 +371,19 @@ export function isSetupStatusResponse(
   );
 }
 
+export function isInvitationVerifyResponse(
+  data: unknown
+): data is InvitationVerifyResponse {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'email' in data &&
+    'is_valid' in data &&
+    typeof (data as InvitationVerifyResponse).email === 'string' &&
+    typeof (data as InvitationVerifyResponse).is_valid === 'boolean'
+  );
+}
+
 export function isUserProfile(data: unknown): data is UserProfile {
   if (typeof data !== 'object' || data === null) return false;
   const d = data as Record<string, unknown>;
@@ -306,38 +396,33 @@ export function isProject(data: unknown): data is Project {
   return (
     typeof d.id === 'number' &&
     typeof d.type === 'string' &&
-    (d.type === 'NER' || d.type === 'TRANSLATION')
+    (d.type === ProjectTypes.NER || d.type === ProjectTypes.TRANSLATION)
   );
-}
-
-export function isTask(data: unknown): data is Task {
-  if (typeof data !== 'object' || data === null) return false;
-  const d = data as Record<string, unknown>;
-  return (
-    typeof d.id === 'number' && typeof d.data === 'object' && d.data !== null
-  );
-}
-
-export function isNERTaskData(data: TaskData): data is NERTaskData {
-  return 'text' in data;
-}
-
-export function isTranslationTaskData(
-  data: TaskData
-): data is TranslationTaskData {
-  return 'source' in data;
 }
 
 // --- User-facing error mapper ---
 
 export function toUserError(e: unknown): string {
   if (!isAxiosError(e)) {
+    if (e instanceof Error) return e.message;
     return 'Connection error. Check if the server is running.';
   }
+
   const status = e.response?.status;
+  const rawDetail = (e.response?.data as Record<string, unknown> | undefined)
+    ?.detail;
+
   if (!status) return 'Connection error. Check if the server is running.';
+
   if (status >= 500) return 'Server error. Please try again later.';
-  if (status === 401 || status === 400) return 'Invalid credentials or data.';
+
+  if (rawDetail && typeof rawDetail === 'string') return rawDetail;
+
+  if (status === 401) return 'Invalid credentials.';
+
   if (status === 403) return 'Access denied.';
+
+  if (status === 400) return 'Invalid request.';
+
   return 'Something went wrong. Please try again.';
 }

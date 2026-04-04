@@ -6,6 +6,7 @@ const AdminRoute = observer(() => {
   if (!authStore.isAdmin) {
     return <Navigate to="/dashboard" replace />;
   }
+
   return <Outlet />;
 });
 

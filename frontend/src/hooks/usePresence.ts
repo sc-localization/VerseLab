@@ -1,15 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { authStore } from '../store/authStore';
-
-interface PresenceUser {
-  id: number;
-  name: string;
-  task_id: number | null;
-}
+import type { PresenceUser } from '../types/api';
 
 interface PresenceState {
   users: PresenceUser[];
   connected: boolean;
+}
+
+interface PresenceMessage {
+  type: string;
+  users?: PresenceUser[];
 }
 
 export function usePresence(projectId: string | undefined): PresenceState & {
@@ -23,34 +23,54 @@ export function usePresence(projectId: string | undefined): PresenceState & {
   useEffect(() => {
     if (!projectId || !authStore.user) return;
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const host = window.location.host;
-    const ws = new WebSocket(`${protocol}//${host}/ws/projects/${projectId}`);
+    const currentUser = authStore.user;
+
+    // Use VITE_WS_URL if set, otherwise construct from current location
+    let wsUrl = import.meta.env.VITE_WS_URL as string | undefined;
+    if (!wsUrl) {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const host = window.location.host;
+      wsUrl = `${protocol}//${host}/ws/projects/${projectId}`;
+    } else {
+      // If VITE_WS_URL is set, ensure it includes the project path
+      wsUrl = wsUrl.endsWith('/') ? wsUrl : `${wsUrl}/`;
+      wsUrl = `${wsUrl}projects/${projectId}`;
+    }
+
+    const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
     ws.onopen = () => {
       setConnected(true);
-      ws.send(JSON.stringify({
-        user: {
-          id: authStore.user!.id,
-          name: authStore.user!.full_name || authStore.user!.email,
-        },
-      }));
+      ws.send(
+        JSON.stringify({
+          user: {
+            id: currentUser.id,
+            name: currentUser.full_name ?? currentUser.email,
+          },
+        })
+      );
     };
 
     ws.onmessage = (event) => {
       try {
-        const data = JSON.parse(event.data);
+        const data = JSON.parse(String(event.data)) as PresenceMessage;
         if (data.type === 'presence') {
-          setUsers(data.users.filter((u: PresenceUser) => u.id !== authStore.user?.id));
+          setUsers(
+            (data.users ?? []).filter((u) => u.id !== authStore.user?.id)
+          );
         }
       } catch {
         // ignore
       }
     };
 
-    ws.onclose = () => setConnected(false);
-    ws.onerror = () => setConnected(false);
+    ws.onclose = () => {
+      setConnected(false);
+    };
+    ws.onerror = () => {
+      setConnected(false);
+    };
 
     return () => {
       ws.close();
@@ -66,7 +86,9 @@ export function usePresence(projectId: string | undefined): PresenceState & {
 
   const sendSubmitted = useCallback((taskId: number) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(JSON.stringify({ type: 'submitted', task_id: taskId }));
+      wsRef.current.send(
+        JSON.stringify({ type: 'submitted', task_id: taskId })
+      );
     }
   }, []);
 

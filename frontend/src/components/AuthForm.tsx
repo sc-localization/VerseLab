@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { useNavigate, useSearchParams } from 'react-router';
 import { authStore } from '../store/authStore';
@@ -7,239 +7,310 @@ import {
   Input,
   Button,
   Typography,
-  Alert,
   Spin,
+  App,
+  Card,
+  Result,
+  Flex,
 } from 'antd';
 import {
   UserOutlined,
   LockOutlined,
   MailOutlined,
+  CloseCircleOutlined,
 } from '@ant-design/icons';
-import { tokens } from '../styles/design-tokens';
+import { toUserError } from '../types/api';
+
+const { Paragraph, Text, Title, Link } = Typography;
 
 const AuthForm: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const [searchParams] = useSearchParams();
   const inviteToken = searchParams.get('token');
 
-  const isSetupMode = authStore.isSetup === false;
-  const isInviteMode = !!inviteToken && !isSetupMode;
+  const {
+    formMode,
+    invitedEmail,
+    isValidatingToken,
+    isLoading: loading,
+    setupError,
+  } = authStore;
 
-  const [mode, setMode] = useState<'login' | 'register'>(
-    isInviteMode ? 'register' : 'login'
-  );
-  const isLogin = mode === 'login' && !isSetupMode;
-
-  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
-  const loading = authStore.isLoading;
+  const [form] = Form.useForm();
 
   useEffect(() => {
-    authStore.checkSetupStatus();
+    const checkSetup = async () => {
+      await authStore.checkSetupStatus();
+    };
+
+    void checkSetup();
   }, []);
 
-  const handleSubmit = async (values: Record<string, string>) => {
-    setError(null);
-
-    if (isSetupMode) {
-      const err = await authStore.setup(
-        values.email,
-        values.password,
-        values.fullName
-      );
-      if (err) setError(err);
-      else navigate('/dashboard');
-    } else if (isLogin) {
-      const err = await authStore.login(values.email, values.password);
-      if (err) setError(err);
-      else navigate('/dashboard');
-    } else {
-      if (!inviteToken) {
-        setError('No invitation token. You need an invite link to register.');
-        return;
+  useEffect(() => {
+    const init = async () => {
+      try {
+        await authStore.initializeAuthForm(inviteToken);
+      } catch (error) {
+        notification.error({
+          message: 'Invalid or expired invitation',
+          description: toUserError(error),
+        });
       }
-      const err = await authStore.register(
-        values.email,
-        values.password,
-        values.fullName,
-        inviteToken
-      );
-      if (err) setError(err);
-      else navigate('/dashboard');
+    };
+
+    void init();
+  }, [inviteToken, notification]);
+
+  useEffect(() => {
+    if (invitedEmail) {
+      form.setFieldsValue({ email: invitedEmail });
+    }
+  }, [invitedEmail, form]);
+
+  const handleSubmit = async (values: Record<string, string>) => {
+    try {
+      if (formMode === 'setup') {
+        await authStore.setup(values.email, values.password, values.fullName);
+        void navigate('/dashboard');
+      } else if (formMode === 'login') {
+        await authStore.login(values.email, values.password);
+        void navigate('/dashboard');
+      } else {
+        if (!inviteToken || authStore.tokenError) {
+          notification.error({
+            message: 'Invitation Required',
+            description:
+              authStore.tokenError ??
+              'No invitation token. You need an invite link to register.',
+          });
+
+          authStore.setMode('login');
+
+          return;
+        }
+
+        await authStore.register(
+          values.email,
+          values.password,
+          values.fullName,
+          inviteToken
+        );
+
+        void navigate('/dashboard');
+      }
+    } catch (error) {
+      notification.error({
+        message:
+          formMode === 'setup'
+            ? 'Setup failed'
+            : formMode === 'login'
+              ? 'Login failed'
+              : 'Registration failed',
+        description: toUserError(error),
+      });
     }
   };
 
-  const title = isSetupMode
-    ? 'Setup VerseLab'
-    : isLogin
-      ? 'Welcome back'
-      : 'Create account';
+  const title =
+    formMode === 'setup'
+      ? 'Setup VerseLab'
+      : formMode === 'login'
+        ? 'Welcome back'
+        : 'Create account';
 
-  const subtitle = isSetupMode
-    ? 'Create the admin account'
-    : isLogin
-      ? 'Sign in to VerseLab'
-      : 'Join via invitation';
+  const subtitle =
+    formMode === 'setup'
+      ? 'Create the admin account'
+      : formMode === 'login'
+        ? 'Sign in to VerseLab'
+        : 'Join via invitation';
 
-  if (authStore.isSetup === null) {
+  if (setupError) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 64 }}>
-        <Spin size="large" />
-      </div>
+      <Flex style={{ padding: '64px 32px' }}>
+        <Result
+          status="error"
+          title="App setup failed"
+          subTitle="Connection error or server is unavailable."
+          extra={
+            <Button type="primary" onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          }
+        >
+          <Flex vertical>
+            <Paragraph>
+              <Text strong style={{ fontSize: 16 }}>
+                Technical details:
+              </Text>
+            </Paragraph>
+
+            <Paragraph>
+              <CloseCircleOutlined style={{ color: 'red' }} />{' '}
+              {setupError || 'Unknown error'}
+            </Paragraph>
+          </Flex>
+        </Result>
+      </Flex>
     );
   }
 
+  if (authStore.isSetup === null || isValidatingToken) {
+    return (
+      <Flex justify="center" style={{ marginTop: 64 }}>
+        <Spin
+          size="large"
+          description={isValidatingToken ? 'Validating invitation...' : ''}
+        />
+      </Flex>
+    );
+  }
+
+  const cardHeaderTextEl = (
+    <Flex
+      vertical
+      align="center"
+      style={{
+        padding: '40px 32px',
+      }}
+    >
+      <Title level={3} style={{ margin: 0, marginBottom: 4 }}>
+        {title}
+      </Title>
+
+      <Text type="secondary">{subtitle}</Text>
+    </Flex>
+  );
+
   return (
-    <div
+    <Card
+      title={cardHeaderTextEl}
       style={{
         maxWidth: 420,
         width: '100%',
-        margin: '0 auto',
-        borderRadius: tokens.radius.xl,
-        overflow: 'hidden',
-        boxShadow: tokens.shadows.elevated,
-        background: 'var(--ant-color-bg-container)',
       }}
     >
-      <div
-        style={{
-          background: tokens.gradients.card,
-          padding: '40px 32px',
-          textAlign: 'center',
+      <Form
+        form={form}
+        onFinish={(values: Record<string, string>) => {
+          void handleSubmit(values);
         }}
+        layout="vertical"
+        size="large"
+        style={{ padding: '32px' }}
       >
-        <Typography.Title
-          level={3}
-          style={{ color: 'white', margin: 0, marginBottom: 4 }}
-        >
-          {title}
-        </Typography.Title>
-        <Typography.Text style={{ color: 'rgba(255,255,255,0.8)' }}>
-          {subtitle}
-        </Typography.Text>
-      </div>
-
-      <div style={{ padding: '32px' }}>
-        {error && (
-          <Alert
-            message={error}
-            type="error"
-            showIcon
-            style={{ marginBottom: 16 }}
-          />
+        {formMode !== 'login' && (
+          <Form.Item
+            name="fullName"
+            rules={[{ required: true, message: 'Full name is required' }]}
+          >
+            <Input prefix={<UserOutlined />} placeholder="Full name" />
+          </Form.Item>
         )}
 
-        <Form onFinish={handleSubmit} layout="vertical" size="large">
-          {(isSetupMode || !isLogin) && (
-            <Form.Item
-              name="fullName"
-              rules={[{ required: true, message: 'Full name is required' }]}
-            >
-              <Input
-                prefix={<UserOutlined />}
-                placeholder="Full name"
-              />
-            </Form.Item>
-          )}
+        <Form.Item
+          name="email"
+          rules={[
+            { required: true, message: 'Email is required' },
+            { type: 'email', message: 'Enter a valid email' },
+          ]}
+        >
+          <Input
+            prefix={<MailOutlined />}
+            placeholder="Email"
+            disabled={!!invitedEmail}
+          />
+        </Form.Item>
 
-          <Form.Item
-            name="email"
-            rules={[
-              { required: true, message: 'Email is required' },
-              { type: 'email', message: 'Enter a valid email' },
-            ]}
-          >
-            <Input prefix={<MailOutlined />} placeholder="Email" />
-          </Form.Item>
+        <Form.Item
+          name="password"
+          rules={[
+            { required: true, message: 'Password is required' },
+            { min: 12, message: 'At least 12 characters' },
+            {
+              pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+              message: 'Must include uppercase, lowercase, and a digit',
+            },
+          ]}
+        >
+          <Input.Password prefix={<LockOutlined />} placeholder="Password" />
+        </Form.Item>
 
+        {formMode !== 'login' && (
           <Form.Item
-            name="password"
+            name="confirmPassword"
+            dependencies={['password']}
             rules={[
-              { required: true, message: 'Password is required' },
-              { min: 12, message: 'At least 12 characters' },
-              {
-                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-                message: 'Must include uppercase, lowercase, and a digit',
-              },
+              { required: true, message: 'Confirm your password' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('password') === value) {
+                    return Promise.resolve();
+                  }
+
+                  return Promise.reject(new Error('Passwords do not match'));
+                },
+              }),
             ]}
           >
             <Input.Password
               prefix={<LockOutlined />}
-              placeholder="Password"
+              placeholder="Confirm password"
             />
           </Form.Item>
+        )}
 
-          {(isSetupMode || !isLogin) && (
-            <Form.Item
-              name="confirmPassword"
-              dependencies={['password']}
-              rules={[
-                { required: true, message: 'Confirm your password' },
-                ({ getFieldValue }) => ({
-                  validator(_, value) {
-                    if (!value || getFieldValue('password') === value) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(new Error('Passwords do not match'));
-                  },
-                }),
-              ]}
-            >
-              <Input.Password
-                prefix={<LockOutlined />}
-                placeholder="Confirm password"
-              />
-            </Form.Item>
-          )}
+        <Form.Item style={{ marginBottom: 16 }}>
+          <Button type="primary" htmlType="submit" loading={loading} block>
+            {formMode === 'setup'
+              ? 'Complete Setup'
+              : formMode === 'login'
+                ? 'Sign In'
+                : 'Create Account'}
+          </Button>
+        </Form.Item>
 
-          <Form.Item style={{ marginBottom: 16 }}>
-            <Button
-              type="primary"
-              htmlType="submit"
-              loading={loading}
-              block
-              style={{
-                height: 44,
-                background: tokens.gradients.primary,
-                border: 'none',
-              }}
-            >
-              {isSetupMode
-                ? 'Complete Setup'
-                : isLogin
-                  ? 'Sign In'
-                  : 'Create Account'}
-            </Button>
-          </Form.Item>
-
-          {!isSetupMode && !isInviteMode && (
-            <div style={{ textAlign: 'center' }}>
-              <Typography.Text>
-                {isLogin
+        {formMode !== 'setup' && (
+          <Flex justify="center">
+            <Text>
+              {formMode === 'login'
+                ? inviteToken && !authStore.tokenError
                   ? 'Have an invite link? Use it to '
-                  : 'Already have an account? '}
-                <Typography.Link
+                  : 'Welcome to VerseLab. '
+                : 'Already have an account? '}
+
+              {((formMode === 'login' &&
+                !!inviteToken &&
+                !authStore.tokenError) ||
+                formMode === 'invite' ||
+                formMode === 'register') && (
+                <Link
                   onClick={() => {
-                    setMode(isLogin ? 'register' : 'login');
-                    setError(null);
+                    if (formMode === 'invite' || formMode === 'register') {
+                      authStore.setMode('login');
+                      form.setFieldsValue({ email: '' });
+                    } else {
+                      authStore.setMode('register');
+                    }
                   }}
                 >
-                  {isLogin ? 'register' : 'Sign in'}
-                </Typography.Link>
-              </Typography.Text>
-            </div>
-          )}
+                  {formMode === 'login' ? 'register' : 'Sign in'}
+                </Link>
+              )}
+            </Text>
+          </Flex>
+        )}
 
-          {!isSetupMode && !isLogin && !inviteToken && (
-            <Alert
-              message="Registration requires an invitation link from your admin."
-              type="info"
-              showIcon
-              style={{ marginTop: 16 }}
-            />
-          )}
-        </Form>
-      </div>
-    </div>
+        {(formMode === 'register' || formMode === 'invite') && !inviteToken && (
+          <Flex justify="center" style={{ marginTop: 16 }}>
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              Registration requires an invitation link from your admin.
+            </Text>
+          </Flex>
+        )}
+      </Form>
+    </Card>
   );
 });
 

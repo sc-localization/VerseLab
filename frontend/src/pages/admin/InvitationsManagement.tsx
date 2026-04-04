@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { observer } from 'mobx-react-lite';
 import {
   Typography,
   Button,
@@ -6,60 +7,83 @@ import {
   Modal,
   Form,
   Input,
-  message,
+  App,
   Tooltip,
   Popconfirm,
   Table,
   Space,
   Skeleton,
+  Segmented,
 } from 'antd';
 import {
   PlusOutlined,
   DeleteOutlined,
   CopyOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import type { Invitation } from '../../types/api';
 
-const InvitationsManagement: React.FC = () => {
+type StatusFilter = 'pending' | 'expired';
+
+const InvitationsManagement: React.FC = observer(() => {
+  const { notification } = App.useApp();
   const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending');
 
   const { data: invitations = [], isLoading } = useQuery<Invitation[]>({
-    queryKey: ['invitations'],
-    queryFn: () => api.get('/api/invitations').then((r) => r.data),
+    queryKey: ['invitations', statusFilter],
+    queryFn: () =>
+      api
+        .get<Invitation[]>(`/invitations?status=${statusFilter}`)
+        .then((r) => r.data),
   });
 
   const createInvitation = useMutation({
-    mutationFn: (values: { email: string }) =>
-      api.post('/api/invitations', values),
+    mutationFn: (values: { email: string }) => api.post('/invitations', values),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
       setModalOpen(false);
       form.resetFields();
-      message.success('Invitation created');
+      notification.success({ message: 'Invitation created' });
     },
-    onError: () => message.error('Failed to create invitation'),
+    onError: () =>
+      notification.error({ message: 'Failed to create invitation' }),
   });
 
   const deleteInvitation = useMutation({
-    mutationFn: (id: number) => api.delete(`/api/invitations/${id}`),
+    mutationFn: (id: number) => api.delete(`/invitations/${String(id)}`),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invitations'] });
-      message.success('Invitation deleted');
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      notification.success({ message: 'Invitation deleted' });
     },
-    onError: () => message.error('Failed to delete invitation'),
+    onError: () =>
+      notification.error({ message: 'Failed to delete invitation' }),
+  });
+
+  const regenerateInvitation = useMutation({
+    mutationFn: (id: number) =>
+      api.post(`/invitations/${String(id)}/regenerate`),
+    onSuccess: () => {
+      setStatusFilter('pending');
+      void queryClient.invalidateQueries({ queryKey: ['invitations'] });
+      notification.success({ message: 'Invitation regenerated' });
+    },
+    onError: () =>
+      notification.error({ message: 'Failed to regenerate invitation' }),
   });
 
   const copyLink = (inv: Invitation) => {
     const url = `${window.location.origin}/auth?token=${inv.token}`;
-    navigator.clipboard.writeText(url);
+
+    void navigator.clipboard.writeText(url);
     setCopiedId(inv.id);
     setTimeout(() => setCopiedId(null), 2000);
-    message.success('Invite link copied!');
+    notification.success({ message: 'Invite link copied!' });
   };
 
   if (isLoading) return <Skeleton active />;
@@ -77,6 +101,7 @@ const InvitationsManagement: React.FC = () => {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Invitations
         </Typography.Title>
+
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -85,6 +110,16 @@ const InvitationsManagement: React.FC = () => {
           New Invitation
         </Button>
       </div>
+
+      <Segmented
+        value={statusFilter}
+        onChange={(val) => setStatusFilter(val as StatusFilter)}
+        options={[
+          { label: 'Pending', value: 'pending' },
+          { label: 'Expired', value: 'expired' },
+        ]}
+        style={{ marginBottom: 16 }}
+      />
 
       <Table
         dataSource={invitations}
@@ -95,12 +130,12 @@ const InvitationsManagement: React.FC = () => {
           {
             title: 'Status',
             width: 100,
-            render: (_: unknown, inv: Invitation) => {
-              if (inv.used_by) return <Tag color="success">Used</Tag>;
-              if (new Date(inv.expires_at) < new Date())
-                return <Tag color="error">Expired</Tag>;
-              return <Tag color="warning">Pending</Tag>;
-            },
+            render: () =>
+              statusFilter === 'pending' ? (
+                <Tag color="warning">Pending</Tag>
+              ) : (
+                <Tag color="error">Expired</Tag>
+              ),
           },
           {
             title: 'Expires',
@@ -110,11 +145,13 @@ const InvitationsManagement: React.FC = () => {
           },
           {
             title: '',
-            width: 100,
-            render: (_: unknown, inv: Invitation) =>
-              !inv.used_by ? (
-                <Space>
-                  <Tooltip title={copiedId === inv.id ? 'Copied!' : 'Copy link'}>
+            width: 120,
+            render: (_value: string | undefined, inv: Invitation) => (
+              <Space>
+                {statusFilter === 'pending' && (
+                  <Tooltip
+                    title={copiedId === inv.id ? 'Copied!' : 'Copy link'}
+                  >
                     <Button
                       type="text"
                       icon={<CopyOutlined />}
@@ -122,19 +159,32 @@ const InvitationsManagement: React.FC = () => {
                       size="small"
                     />
                   </Tooltip>
-                  <Popconfirm
-                    title="Delete this invitation?"
-                    onConfirm={() => deleteInvitation.mutate(inv.id)}
-                  >
+                )}
+                {statusFilter === 'expired' && (
+                  <Tooltip title="Regenerate">
                     <Button
                       type="text"
-                      danger
-                      icon={<DeleteOutlined />}
+                      icon={<ReloadOutlined />}
+                      onClick={() => regenerateInvitation.mutate(inv.id)}
                       size="small"
+                      loading={regenerateInvitation.isPending}
                     />
-                  </Popconfirm>
-                </Space>
-              ) : null,
+                  </Tooltip>
+                )}
+
+                <Popconfirm
+                  title="Delete this invitation?"
+                  onConfirm={() => deleteInvitation.mutate(inv.id)}
+                >
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    size="small"
+                  />
+                </Popconfirm>
+              </Space>
+            ),
           },
         ]}
       />
@@ -146,7 +196,11 @@ const InvitationsManagement: React.FC = () => {
         onOk={() => form.submit()}
         confirmLoading={createInvitation.isPending}
       >
-        <Form form={form} layout="vertical" onFinish={(v) => createInvitation.mutate(v)}>
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={(v: { email: string }) => createInvitation.mutate(v)}
+        >
           <Form.Item
             name="email"
             label="Email"
@@ -161,6 +215,6 @@ const InvitationsManagement: React.FC = () => {
       </Modal>
     </div>
   );
-};
+});
 
 export default InvitationsManagement;

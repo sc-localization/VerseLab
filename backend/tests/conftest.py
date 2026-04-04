@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app.database import Base, get_db
 from app.main import app
 from app.security import get_password_hash, create_access_token
+from app.middleware.audit import set_audit_session_factory
 from app import models
 
 
@@ -69,10 +70,12 @@ async def client(db_engine):
             yield session
 
     app.dependency_overrides[get_db] = override_get_db
+    set_audit_session_factory(session_factory)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+    set_audit_session_factory(None)
 
 
 @pytest_asyncio.fixture
@@ -81,7 +84,7 @@ async def admin_user(db_session: AsyncSession):
         email="admin@test.com",
         password_hash=get_password_hash(TEST_PASSWORD),
         full_name="Admin User",
-        is_admin=True,
+        role=models.GlobalRole.ADMIN,
     )
     db_session.add(user)
     await db_session.commit()
@@ -95,7 +98,21 @@ async def member_user(db_session: AsyncSession):
         email="member@test.com",
         password_hash=get_password_hash(TEST_PASSWORD),
         full_name="Member User",
-        is_admin=False,
+        role=models.GlobalRole.USER,
+    )
+    db_session.add(user)
+    await db_session.commit()
+    await db_session.refresh(user)
+    return user
+
+
+@pytest_asyncio.fixture
+async def second_user(db_session: AsyncSession):
+    user = models.User(
+        email="second@test.com",
+        password_hash=get_password_hash(TEST_PASSWORD),
+        full_name="Second User",
+        role=models.GlobalRole.USER,
     )
     db_session.add(user)
     await db_session.commit()
@@ -149,13 +166,44 @@ async def ner_task(db_session: AsyncSession, ner_project: models.Project):
 
 
 @pytest_asyncio.fixture
-async def project_member(
+async def project_editor(
     db_session: AsyncSession, ner_project: models.Project, member_user: models.User
 ):
+    """member_user as EDITOR in ner_project."""
     pm = models.ProjectMember(
         user_id=member_user.id,
         project_id=ner_project.id,
-        role=models.RoleProject.MEMBER,
+        role=models.RoleProject.EDITOR,
+    )
+    db_session.add(pm)
+    await db_session.commit()
+    return pm
+
+
+@pytest_asyncio.fixture
+async def project_member(
+    db_session: AsyncSession, ner_project: models.Project, member_user: models.User
+):
+    """Alias: member_user as EDITOR in ner_project (backward compat)."""
+    pm = models.ProjectMember(
+        user_id=member_user.id,
+        project_id=ner_project.id,
+        role=models.RoleProject.EDITOR,
+    )
+    db_session.add(pm)
+    await db_session.commit()
+    return pm
+
+
+@pytest_asyncio.fixture
+async def project_manager(
+    db_session: AsyncSession, ner_project: models.Project, second_user: models.User
+):
+    """second_user as MANAGER in ner_project."""
+    pm = models.ProjectMember(
+        user_id=second_user.id,
+        project_id=ner_project.id,
+        role=models.RoleProject.MANAGER,
     )
     db_session.add(pm)
     await db_session.commit()

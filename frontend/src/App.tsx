@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { RouterProvider } from 'react-router';
-import router from './routes';
 import { observer } from 'mobx-react-lite';
 import { ConfigProvider, theme as antTheme, App as AntApp } from 'antd';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { themeStore } from './store/themeStore';
-import { tokens } from './styles/design-tokens';
+import router from './routes';
 import ErrorBoundary from './components/ErrorBoundary';
+import './styles/index.scss';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,50 +15,52 @@ const queryClient = new QueryClient({
 });
 
 const App: React.FC = observer(function App() {
-  const [systemDark, setSystemDark] = useState(
-    window.matchMedia('(prefers-color-scheme: dark)').matches
-  );
+  const isDarkTheme = themeStore.mode === 'dark';
+  const { defaultAlgorithm, darkAlgorithm } = antTheme;
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, []);
+  const algorithm = isDarkTheme ? darkAlgorithm : defaultAlgorithm;
 
-  const isDark =
-    themeStore.mode === 'dark' || (themeStore.mode === 'auto' && systemDark);
+  // Define theme tokens for grayscale look with centralized accents
+  const themeConfig = {
+    algorithm,
+    token: {
+      // Base colors (Grayscale)
+      colorPrimary: isDarkTheme ? '#595959' : '#595959',
+      colorLink: isDarkTheme ? '#7a7a7a' : '#3a3a3a',
+      colorBgBase: isDarkTheme ? '#0e0e0e' : '#f5f5f5',
 
-  useEffect(() => {
-    document.body.style.backgroundColor = isDark ? tokens.colors.darkBg : tokens.colors.lightBg;
-  }, [isDark]);
+      // Accent colors (Centralized here)
+      // These will affect all components using color="blue", color="magenta", etc.
+      blue: '#1677ff',
+      magenta: '#eb2f96',
+      green: '#52c41a',
+      red: '#ff4d4f',
+      orange: '#faad14',
+
+      // Semantic colors
+      colorInfo: '#1677ff',
+      colorSuccess: '#52c41a',
+      colorWarning: '#faad14',
+      colorError: '#ff4d4f',
+
+      borderRadius: 4,
+      motion: false,
+    },
+    components: {
+      Layout: {
+        headerBg: isDarkTheme ? '#141414' : '#ffffff',
+      },
+      // You can also fine-tune specific components here
+      Tag: {
+        borderRadiusSM: 2,
+      },
+    },
+  };
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider
-        theme={{
-          algorithm: isDark ? antTheme.darkAlgorithm : antTheme.defaultAlgorithm,
-          token: {
-            colorPrimary: isDark ? tokens.colors.primaryDark : tokens.colors.primary,
-            borderRadius: tokens.radius.md,
-            fontFamily: '"Inter", "Roboto", "Helvetica", "Arial", sans-serif',
-            colorBgContainer: isDark ? tokens.colors.darkSurface : tokens.colors.lightSurface,
-            colorBgLayout: isDark ? tokens.colors.darkBg : tokens.colors.lightBg,
-            colorBorder: isDark ? tokens.colors.darkBorder : tokens.colors.lightBorder,
-            colorBorderSecondary: isDark ? tokens.colors.darkBorder : tokens.colors.lightBorder,
-          },
-          components: {
-            Layout: {
-              siderBg: isDark ? tokens.colors.darkSurface : tokens.colors.lightSurface,
-              headerBg: isDark ? tokens.colors.darkSurface : tokens.colors.lightSurface,
-            },
-            Menu: {
-              itemBorderRadius: tokens.radius.sm,
-            },
-          },
-        }}
-      >
-        <AntApp>
+      <ConfigProvider theme={themeConfig}>
+        <AntApp notification={{ placement: 'topRight' }}>
           <ErrorBoundary>
             <RouterProvider router={router} />
           </ErrorBoundary>

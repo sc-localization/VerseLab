@@ -1,3 +1,4 @@
+import json
 import re
 import secrets
 
@@ -12,6 +13,9 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    # API Versioning
+    API_V1_STR: str = "/api/v1"
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/verselab_db"
 
@@ -21,13 +25,22 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
 
-    # CORS
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:3000",
-        "http://127.0.0.1:5173",
-    ]
+    # CORS — in dev, allow any localhost port via regex (Vite picks a free port).
+    # In prod, set CORS_ORIGINS to explicit origins (comma-separated or JSON array).
+    CORS_ORIGINS: list[str] = []
+    CORS_ORIGIN_REGEX: str = r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: str | list[str]) -> list[str]:
+        if isinstance(v, list):
+            return v
+        if not v or not v.strip():
+            return []
+        v = v.strip()
+        if v.startswith("["):
+            return json.loads(v)
+        return [origin.strip() for origin in v.split(",") if origin.strip()]
 
     # Rate limiting
     RATE_LIMIT_DEFAULT: str = "60/minute"

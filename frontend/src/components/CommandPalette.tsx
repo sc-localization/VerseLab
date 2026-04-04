@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router';
 import { Modal, Input, Typography, Tag, theme } from 'antd';
+import type { InputRef } from 'antd';
 import {
   HomeOutlined,
   AppstoreOutlined,
@@ -27,17 +29,17 @@ interface CommandItem {
   section: string;
 }
 
-const CommandPalette: React.FC = () => {
+const CommandPalette: React.FC = observer(() => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const navigate = useNavigate();
-  const inputRef = useRef<any>(null);
+  const inputRef = useRef<InputRef>(null);
   const { token: themeToken } = theme.useToken();
 
   const { data: projects = [] } = useQuery<Project[]>({
     queryKey: ['projects'],
-    queryFn: () => api.get('/projects').then((r) => r.data),
+    queryFn: () => api.get<Project[]>('/projects').then((r) => r.data),
     enabled: open,
   });
 
@@ -64,7 +66,9 @@ const CommandPalette: React.FC = () => {
         id: 'dashboard',
         title: 'Dashboard',
         icon: <HomeOutlined />,
-        action: () => navigate('/dashboard'),
+        action: () => {
+          void navigate('/dashboard');
+        },
         keywords: ['home', 'projects'],
         section: 'Navigation',
       },
@@ -72,7 +76,9 @@ const CommandPalette: React.FC = () => {
         id: 'profile',
         title: 'Profile',
         icon: <UserOutlined />,
-        action: () => navigate('/profile'),
+        action: () => {
+          void navigate('/profile');
+        },
         keywords: ['account', 'settings'],
         section: 'Navigation',
       },
@@ -81,27 +87,33 @@ const CommandPalette: React.FC = () => {
     // Project commands
     for (const p of projects) {
       items.push({
-        id: `project-${p.id}-workspace`,
+        id: `project-${String(p.id)}-workspace`,
         title: `${p.name} - Workspace`,
         description: p.type,
         icon: <AppstoreOutlined />,
-        action: () => navigate(`/projects/${p.id}/workspace`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/workspace`);
+        },
         keywords: [p.name.toLowerCase(), 'workspace', p.type.toLowerCase()],
         section: 'Projects',
       });
       items.push({
-        id: `project-${p.id}-stats`,
+        id: `project-${String(p.id)}-stats`,
         title: `${p.name} - Stats`,
         icon: <BarChartOutlined />,
-        action: () => navigate(`/projects/${p.id}/stats`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/stats`);
+        },
         keywords: [p.name.toLowerCase(), 'stats', 'statistics'],
         section: 'Projects',
       });
       items.push({
-        id: `project-${p.id}-settings`,
+        id: `project-${String(p.id)}-settings`,
         title: `${p.name} - Settings`,
         icon: <SettingOutlined />,
-        action: () => navigate(`/projects/${p.id}/settings`),
+        action: () => {
+          void navigate(`/projects/${String(p.id)}/settings`);
+        },
         keywords: [p.name.toLowerCase(), 'settings', 'config'],
         section: 'Projects',
       });
@@ -114,7 +126,9 @@ const CommandPalette: React.FC = () => {
           id: 'admin-members',
           title: 'Manage Members',
           icon: <TeamOutlined />,
-          action: () => navigate('/admin/members'),
+          action: () => {
+            void navigate('/admin/members');
+          },
           keywords: ['users', 'members', 'admin'],
           section: 'Admin',
         },
@@ -122,7 +136,9 @@ const CommandPalette: React.FC = () => {
           id: 'admin-invitations',
           title: 'Invitations',
           icon: <MailOutlined />,
-          action: () => navigate('/admin/invitations'),
+          action: () => {
+            void navigate('/admin/invitations');
+          },
           keywords: ['invite', 'invitations'],
           section: 'Admin',
         },
@@ -130,7 +146,9 @@ const CommandPalette: React.FC = () => {
           id: 'admin-audit',
           title: 'Audit Log',
           icon: <AuditOutlined />,
-          action: () => navigate('/admin/audit-log'),
+          action: () => {
+            void navigate('/admin/audit-log');
+          },
           keywords: ['audit', 'log', 'history'],
           section: 'Admin',
         }
@@ -146,8 +164,8 @@ const CommandPalette: React.FC = () => {
     return commands.filter(
       (cmd) =>
         cmd.title.toLowerCase().includes(q) ||
-        cmd.description?.toLowerCase().includes(q) ||
-        cmd.keywords?.some((k) => k.includes(q))
+        (cmd.description?.toLowerCase().includes(q) ?? false) ||
+        (cmd.keywords?.some((k) => k.includes(q)) ?? false)
     );
   }, [commands, search]);
 
@@ -177,7 +195,7 @@ const CommandPalette: React.FC = () => {
   const sections = useMemo(() => {
     const map = new Map<string, CommandItem[]>();
     for (const cmd of filtered) {
-      const list = map.get(cmd.section) || [];
+      const list = map.get(cmd.section) ?? [];
       list.push(cmd);
       map.set(cmd.section, list);
     }
@@ -195,13 +213,19 @@ const CommandPalette: React.FC = () => {
       width={560}
       styles={{
         body: { padding: 0 },
-        content: { borderRadius: 12, overflow: 'hidden' },
+        container: { borderRadius: 12, overflow: 'hidden' },
       }}
       style={{ top: '15%' }}
     >
-      <div style={{ padding: '12px 16px', borderBottom: `1px solid ${themeToken.colorBorderSecondary}` }}>
+      <div
+        style={{
+          padding: '12px 16px',
+          borderBottom: `1px solid ${themeToken.colorBorderSecondary}`,
+        }}
+      >
         <Input
           ref={inputRef}
+          /* eslint-disable-next-line jsx-a11y/no-autofocus */
           autoFocus
           prefix={<SearchOutlined />}
           placeholder="Search commands, projects..."
@@ -240,7 +264,13 @@ const CommandPalette: React.FC = () => {
                 return (
                   <div
                     key={cmd.id}
+                    role="option"
+                    aria-selected={isSelected}
+                    tabIndex={0}
                     onClick={() => handleSelect(cmd)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSelect(cmd);
+                    }}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     style={{
                       padding: '8px 16px',
@@ -248,18 +278,29 @@ const CommandPalette: React.FC = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 10,
-                      background: isSelected ? themeToken.colorBgTextHover : 'transparent',
+                      background: isSelected
+                        ? themeToken.colorBgTextHover
+                        : 'transparent',
                       transition: 'background 0.1s',
                     }}
                   >
-                    <span style={{ fontSize: 16, color: themeToken.colorTextSecondary }}>
+                    <span
+                      style={{
+                        fontSize: 16,
+                        color: themeToken.colorTextSecondary,
+                      }}
+                    >
                       {cmd.icon}
                     </span>
                     <div style={{ flex: 1 }}>
-                      <Typography.Text style={{ fontSize: 13 }}>{cmd.title}</Typography.Text>
+                      <Typography.Text style={{ fontSize: 13 }}>
+                        {cmd.title}
+                      </Typography.Text>
                     </div>
                     {cmd.description && (
-                      <Tag style={{ fontSize: 10, padding: '0 4px', margin: 0 }}>
+                      <Tag
+                        style={{ fontSize: 10, padding: '0 4px', margin: 0 }}
+                      >
                         {cmd.description}
                       </Tag>
                     )}
@@ -288,6 +329,6 @@ const CommandPalette: React.FC = () => {
       </div>
     </Modal>
   );
-};
+});
 
 export default CommandPalette;

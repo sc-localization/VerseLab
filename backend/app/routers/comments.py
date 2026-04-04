@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from .. import schemas, models, database, security
+from ..permissions import RequireProjectMemberViaAnnotation, ProjectPermission
 
 router = APIRouter()
 
@@ -13,7 +14,7 @@ async def create_comment(
     payload: schemas.CommentCreate,
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaAnnotation(ProjectPermission.ANNOTATE)),
 ):
     annotation = await db.get(models.Annotation, annotation_id)
     if not annotation:
@@ -63,7 +64,7 @@ async def create_comment(
 async def list_comments(
     annotation_id: int,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMemberViaAnnotation(ProjectPermission.VIEW)),
 ):
     annotation = await db.get(models.Annotation, annotation_id)
     if not annotation:

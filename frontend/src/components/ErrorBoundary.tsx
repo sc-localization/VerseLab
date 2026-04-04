@@ -10,6 +10,7 @@ interface State {
   error: Error | null;
 }
 
+// eslint-disable-next-line mobx/missing-observer
 class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, error: null };
 
@@ -27,12 +28,15 @@ class ErrorBoundary extends Component<Props, State> {
         <Result
           status="error"
           title="Something went wrong"
-          subTitle={this.state.error?.message || 'An unexpected error occurred'}
+          subTitle={this.state.error?.message ?? 'An unexpected error occurred'}
           extra={[
             <Button key="retry" type="primary" onClick={this.handleReset}>
               Try Again
             </Button>,
-            <Button key="home" onClick={() => (window.location.href = '/dashboard')}>
+            <Button
+              key="home"
+              onClick={() => (window.location.href = '/dashboard')}
+            >
               Go to Dashboard
             </Button>,
           ]}

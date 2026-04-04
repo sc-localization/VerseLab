@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status, BackgroundTasks, Query
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
@@ -8,6 +8,8 @@ from typing import Annotated
 
 from .. import schemas, models, security, database
 from ..config import settings, validate_password
+from ..middleware.audit import log_audit
+from ..limiter import limiter
 
 router = APIRouter()
 
@@ -20,9 +22,34 @@ async def setup_status(db: AsyncSession = Depends(database.get_db)):
     return {"is_setup": count > 0}
 
 
+@router.get("/verify-invitation", response_model=schemas.InvitationVerify)
+async def verify_invitation(
+    token: str = Query(...),
+    db: AsyncSession = Depends(database.get_db),
+):
+    """Verify if an invitation token is valid and return associated email."""
+    result = await db.execute(
+        select(models.Invitation).where(models.Invitation.token == token)
+    )
+    invitation = result.scalar_one_or_none()
+    
+    if not invitation:
+        raise HTTPException(400, "Invalid invitation token")
+    if invitation.used_by is not None:
+        raise HTTPException(400, "Invitation already used")
+    if invitation.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        raise HTTPException(400, "Invitation expired")
+        
+    return {"email": invitation.email, "is_valid": True}
+
+
 @router.post("/setup", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def setup(
-    data: schemas.SetupCreate, db: AsyncSession = Depends(database.get_db)
+    request: Request,
+    data: schemas.SetupCreate,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(database.get_db),
 ):
     """First-time setup: creates the admin user. Only works when no users exist yet."""
     result = await db.execute(select(func.count(models.User.id)))
@@ -37,11 +64,15 @@ async def setup(
         email=data.email,
         password_hash=security.get_password_hash(data.password),
         full_name=data.full_name,
-        is_admin=True,
+        role=models.GlobalRole.ADMIN,
     )
     db.add(user)
     await db.commit()
     await db.refresh(user)
+
+    background_tasks.add_task(
+        log_audit, user.id, "setup", "user", user.id, {"email": user.email}
+    )
 
     token_data = {"sub": user.email, "id": user.id}
     return {
@@ -52,8 +83,11 @@ async def setup(
 
 
 @router.post("/register", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def register(
+    request: Request,
     data: schemas.UserCreateWithToken,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
 ):
     """Register via invitation token. Only invited users can register."""
@@ -91,6 +125,10 @@ async def register(
     invitation.used_by = user.id
     await db.commit()
 
+    background_tasks.add_task(
+        log_audit, user.id, "register", "user", user.id, {"email": user.email}
+    )
+
     token_data = {"sub": user.email, "id": user.id}
     return {
         "access_token": security.create_access_token(data=token_data),
@@ -100,8 +138,11 @@ async def register(
 
 
 @router.post("/login", response_model=schemas.TokenPairResponse)
+@limiter.limit(settings.RATE_LIMIT_AUTH)
 async def login(
+    request: Request,
     form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(database.get_db),
 ):
     res = await db.execute(
@@ -114,6 +155,10 @@ async def login(
 
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Account is deactivated")
+
+    background_tasks.add_task(
+        log_audit, user.id, "login", "user", user.id
+    )
 
     token_data = {"sub": user.email, "id": user.id}
     return {

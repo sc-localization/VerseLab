@@ -1,7 +1,20 @@
-import axios from 'axios';
+import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import { authStore } from '../store/authStore';
 
-const API_URL = import.meta.env.VITE_API_URL || '';
+const API_URL = import.meta.env.VITE_API_URL as string;
+
+if (!API_URL) {
+  console.error('VITE_API_URL is not defined! API requests will likely fail.');
+}
+
+interface RefreshTokenResponse {
+  access_token: string;
+  refresh_token: string;
+}
+
+interface OriginalRequestConfig extends AxiosRequestConfig {
+  _retry?: boolean;
+}
 
 const api = axios.create({
   baseURL: API_URL,
@@ -19,39 +32,47 @@ api.interceptors.request.use((config) => {
 });
 
 let isRefreshing = false;
-let failedQueue: Array<{
+let failedQueue: {
   resolve: (token: string) => void;
-  reject: (error: unknown) => void;
-}> = [];
+  reject: (error: Error) => void;
+}[] = [];
 
-const processQueue = (error: unknown, token: string | null = null) => {
+const processQueue = (error: Error | null, token: string | null = null) => {
   failedQueue.forEach((prom) => {
     if (token) prom.resolve(token);
-    else prom.reject(error);
+    else prom.reject(error ?? new Error('Token refresh failed'));
   });
   failedQueue = [];
 };
 
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-    const url = originalRequest?.url || '';
+  async (error: AxiosError & { config?: OriginalRequestConfig }) => {
+    const axiosError = error;
+    const originalRequest = axiosError.config;
+    const url = originalRequest?.url ?? '';
     const isAuthRoute = url.includes('/auth/');
 
-    if (error.response?.status === 401 && !isAuthRoute && !originalRequest._retry) {
+    if (
+      axiosError.response?.status === 401 &&
+      !isAuthRoute &&
+      originalRequest &&
+      !originalRequest._retry
+    ) {
       const refreshToken = localStorage.getItem('refreshToken');
 
       if (!refreshToken) {
         authStore.logout();
-        return Promise.reject(error);
+        return Promise.reject(
+          error instanceof Error ? error : new Error(String(error))
+        );
       }
 
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
         }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
+          originalRequest.headers.Authorization = `Bearer ${String(token)}`;
           return api(originalRequest);
         });
       }
@@ -60,30 +81,39 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await axios.post(`${API_URL}/api/v1/auth/refresh`, {
-          refresh_token: refreshToken,
-        });
+        const res = await axios.post<RefreshTokenResponse>(
+          `${API_URL}/auth/refresh`,
+          {
+            refresh_token: refreshToken,
+          }
+        );
         const newAccessToken = res.data.access_token;
         const newRefreshToken = res.data.refresh_token;
         localStorage.setItem('authToken', newAccessToken);
         localStorage.setItem('refreshToken', newRefreshToken);
         processQueue(null, newAccessToken);
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        return api(originalRequest);
+        return await api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
+        const refreshErr =
+          refreshError instanceof Error
+            ? refreshError
+            : new Error(String(refreshError));
+        processQueue(refreshErr, null);
         authStore.logout();
-        return Promise.reject(refreshError);
+        throw refreshErr;
       } finally {
         isRefreshing = false;
       }
     }
 
-    if (error.response?.status === 401 && !isAuthRoute) {
+    if (axiosError.response?.status === 401 && !isAuthRoute) {
       authStore.logout();
     }
 
-    return Promise.reject(error);
+    return Promise.reject(
+      error instanceof Error ? error : new Error(String(error))
+    );
   }
 );
 

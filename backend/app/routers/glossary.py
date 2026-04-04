@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from .. import schemas, models, database, security
-from ..permissions import RoleChecker
-from ..models import RoleProject
+from ..permissions import RequireProjectMember, ProjectPermission, _check_project_membership
+from ..models import GlobalRole
 
 router = APIRouter()
 
@@ -13,7 +13,7 @@ router = APIRouter()
 async def list_glossary(
     project_id: int,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(security.get_current_user),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.VIEW)),
 ):
     result = await db.execute(
         select(models.GlossaryTerm)
@@ -28,9 +28,7 @@ async def create_glossary_term(
     project_id: int,
     data: schemas.GlossaryTermCreate,
     db: AsyncSession = Depends(database.get_db),
-    user: models.User = Depends(
-        RoleChecker(allowed_project_roles=[RoleProject.MANAGER])
-    ),
+    user: models.User = Depends(RequireProjectMember(ProjectPermission.MANAGE)),
 ):
     existing = await db.execute(
         select(models.GlossaryTerm).where(
@@ -64,6 +62,9 @@ async def update_glossary_term(
     if not term:
         raise HTTPException(404, "Glossary term not found")
 
+    # Check project membership with MANAGE permission
+    await _check_project_membership(user, term.project_id, ProjectPermission.MANAGE, db)
+
     if data.source_term is not None:
         term.source_term = data.source_term
     if data.translations is not None:
@@ -85,5 +86,9 @@ async def delete_glossary_term(
     term = await db.get(models.GlossaryTerm, term_id)
     if not term:
         raise HTTPException(404, "Glossary term not found")
+
+    # Check project membership with MANAGE permission
+    await _check_project_membership(user, term.project_id, ProjectPermission.MANAGE, db)
+
     await db.delete(term)
     await db.commit()

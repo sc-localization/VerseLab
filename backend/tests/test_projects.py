@@ -9,7 +9,7 @@ from app import models
 
 @pytest.mark.asyncio
 async def test_create_project(client: AsyncClient, admin_user):
-    res = await client.post("/api/v1/projects/", json={
+    res = await client.post("/api/v1/projects", json={
         "name": "My NER Project",
         "type": "NER",
     }, headers=auth_headers(admin_user))
@@ -21,7 +21,7 @@ async def test_create_project(client: AsyncClient, admin_user):
 
 @pytest.mark.asyncio
 async def test_create_project_non_admin_fails(client: AsyncClient, member_user):
-    res = await client.post("/api/v1/projects/", json={
+    res = await client.post("/api/v1/projects", json={
         "name": "Unauthorized",
         "type": "NER",
     }, headers=auth_headers(member_user))
@@ -30,7 +30,7 @@ async def test_create_project_non_admin_fails(client: AsyncClient, member_user):
 
 @pytest.mark.asyncio
 async def test_list_projects(client: AsyncClient, admin_user, ner_project):
-    res = await client.get("/api/v1/projects/", headers=auth_headers(admin_user))
+    res = await client.get("/api/v1/projects", headers=auth_headers(admin_user))
     assert res.status_code == 200
     projects = res.json()
     assert len(projects) >= 1
@@ -55,7 +55,7 @@ async def test_update_project(client: AsyncClient, admin_user, ner_project):
 
 @pytest.mark.asyncio
 async def test_delete_project(client: AsyncClient, admin_user):
-    create_res = await client.post("/api/v1/projects/", json={
+    create_res = await client.post("/api/v1/projects", json={
         "name": "To Delete", "type": "NER",
     }, headers=auth_headers(admin_user))
     pid = create_res.json()["id"]
@@ -68,10 +68,10 @@ async def test_delete_project(client: AsyncClient, admin_user):
 async def test_add_member(client: AsyncClient, admin_user, member_user, ner_project):
     res = await client.post(f"/api/v1/projects/{ner_project.id}/members", json={
         "user_id": member_user.id,
-        "role": "MEMBER",
+        "role": "EDITOR",
     }, headers=auth_headers(admin_user))
     assert res.status_code == 201
-    assert res.json()["role"] == "MEMBER"
+    assert res.json()["role"] == "EDITOR"
 
 
 @pytest.mark.asyncio
